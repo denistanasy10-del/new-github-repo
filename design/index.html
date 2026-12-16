@@ -1,0 +1,1669 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A local-first desktop design concept for FrameFlow, the thoughtful photo library."
+    />
+    <meta name="theme-color" content="#f6f5f2" />
+    <link rel="icon" href="data:," />
+    <title>FrameFlow — your photos, in focus</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #202034;
+        --muted: #858497;
+        --paper: #f6f5f2;
+        --surface: #fff;
+        --line: #eae9e5;
+        --purple: #6d5ce8;
+        --purple-dark: #5544d1;
+        --purple-pale: #efedff;
+        --green: #318b68;
+        --sidebar: #222137;
+        --sidebar-muted: #a4a2bb;
+        --radius: 18px;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        min-width: 320px;
+        min-height: 100vh;
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", sans-serif;
+        font-size: 14px;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      button {
+        color: inherit;
+        font: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible + label {
+        outline: 3px solid #aa9fff;
+        outline-offset: 3px;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 248px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      .sidebar {
+        position: sticky;
+        top: 0;
+        display: flex;
+        height: 100vh;
+        min-height: 650px;
+        flex-direction: column;
+        padding: 28px 18px 18px;
+        background: var(--sidebar);
+        color: #fff;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 11px;
+        font-size: 17px;
+        font-weight: 720;
+        letter-spacing: -0.5px;
+      }
+
+      .brand-mark {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border-radius: 12px;
+        background: linear-gradient(140deg, #8b78ff, #5265e8);
+        box-shadow: 0 5px 16px #5147cf66;
+      }
+
+      .brand-mark svg {
+        width: 22px;
+        height: 22px;
+      }
+
+      .library-switcher {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 39px 4px 31px;
+        padding: 11px 12px;
+        border: 1px solid #ffffff16;
+        border-radius: 13px;
+        background: #ffffff08;
+      }
+
+      .library-avatar {
+        display: grid;
+        width: 33px;
+        height: 33px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 10px;
+        background: #e7bfa2;
+        color: #603e39;
+        font-family: Georgia, serif;
+        font-size: 18px;
+      }
+
+      .library-name {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .library-name strong,
+      .library-name span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .library-name strong {
+        font-size: 12px;
+        font-weight: 640;
+      }
+
+      .library-name span {
+        margin-top: 3px;
+        color: var(--sidebar-muted);
+        font-size: 10px;
+      }
+
+      .nav-label {
+        margin: 0 12px 10px;
+        color: #817f9c;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.15px;
+        text-transform: uppercase;
+      }
+
+      .nav {
+        display: grid;
+        gap: 5px;
+      }
+
+      .nav-button {
+        display: flex;
+        min-height: 43px;
+        align-items: center;
+        gap: 12px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--sidebar-muted);
+        cursor: pointer;
+        text-align: left;
+        transition:
+          color 160ms ease,
+          background 160ms ease;
+      }
+
+      .nav-button:hover {
+        background: #ffffff0d;
+        color: #fff;
+      }
+
+      .nav-button[aria-current="page"] {
+        background: #ffffff13;
+        color: #fff;
+      }
+
+      .nav-button[aria-current="page"] .nav-icon {
+        color: #b6aaff;
+      }
+
+      .nav-icon {
+        width: 18px;
+        height: 18px;
+        flex: 0 0 auto;
+      }
+
+      .nav-count {
+        min-width: 23px;
+        margin-left: auto;
+        padding: 3px 6px;
+        border-radius: 7px;
+        background: #ffffff13;
+        color: #d3d1e4;
+        font-size: 10px;
+        text-align: center;
+      }
+
+      .sidebar-bottom {
+        margin-top: auto;
+      }
+
+      .privacy-card {
+        padding: 14px;
+        border: 1px solid #ffffff13;
+        border-radius: 13px;
+        background: #ffffff08;
+      }
+
+      .privacy-title {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 11px;
+        font-weight: 650;
+      }
+
+      .privacy-title svg {
+        width: 15px;
+        color: #81d1aa;
+      }
+
+      .privacy-card p {
+        margin: 7px 0 0;
+        color: var(--sidebar-muted);
+        font-size: 10px;
+        line-height: 1.6;
+      }
+
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 3px 0;
+        padding: 14px 4px 0;
+        border-top: 1px solid #ffffff17;
+      }
+
+      .profile-avatar {
+        display: grid;
+        width: 34px;
+        height: 34px;
+        place-items: center;
+        border-radius: 50%;
+        background: linear-gradient(145deg, #f3c7ac, #be8297);
+        color: #35243b;
+        font-size: 11px;
+        font-weight: 750;
+      }
+
+      .profile strong,
+      .profile span {
+        display: block;
+      }
+
+      .profile strong {
+        font-size: 11px;
+        font-weight: 620;
+      }
+
+      .profile span {
+        margin-top: 3px;
+        color: var(--sidebar-muted);
+        font-size: 10px;
+      }
+
+      .workspace {
+        min-width: 0;
+        padding: 0 clamp(24px, 5vw, 72px) 60px;
+      }
+
+      .topbar {
+        display: flex;
+        height: 82px;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .breadcrumb {
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .breadcrumb strong {
+        color: #5a586c;
+        font-weight: 570;
+      }
+
+      .topbar-right {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .local-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        color: #5f7c6f;
+        font-size: 11px;
+        font-weight: 560;
+      }
+
+      .local-badge::before {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #55b88a;
+        content: "";
+        box-shadow: 0 0 0 3px #55b88a20;
+      }
+
+      .icon-button {
+        display: grid;
+        width: 35px;
+        height: 35px;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: var(--surface);
+        color: #777589;
+      }
+
+      .icon-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .content {
+        width: min(100%, 1120px);
+        margin: 0 auto;
+      }
+
+      .hero {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 28px;
+        padding: 43px 0 29px;
+      }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        color: var(--purple);
+        font-size: 10px;
+        font-weight: 720;
+        letter-spacing: 1.55px;
+        text-transform: uppercase;
+      }
+
+      h1 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(32px, 4vw, 44px);
+        font-weight: 400;
+        letter-spacing: -1.65px;
+        line-height: 1.13;
+      }
+
+      .hero-copy {
+        margin: 11px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        line-height: 1.65;
+      }
+
+      .primary-button {
+        display: inline-flex;
+        min-height: 43px;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        padding: 0 17px;
+        border: 0;
+        border-radius: 11px;
+        background: var(--purple);
+        box-shadow: 0 5px 12px #6958e82b;
+        color: white;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 650;
+        transition:
+          background 160ms ease,
+          transform 160ms ease,
+          box-shadow 160ms ease;
+      }
+
+      .primary-button:hover {
+        transform: translateY(-1px);
+        background: var(--purple-dark);
+        box-shadow: 0 7px 15px #6958e83b;
+      }
+
+      .primary-button svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 15px;
+        margin-bottom: 23px;
+      }
+
+      .stat-card {
+        min-height: 112px;
+        padding: 18px 19px;
+        border: 1px solid var(--line);
+        border-radius: 15px;
+        background: var(--surface);
+      }
+
+      .stat-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      .stat-icon {
+        display: grid;
+        width: 31px;
+        height: 31px;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--purple-pale);
+        color: var(--purple);
+      }
+
+      .stat-icon.green {
+        background: #e9f5ee;
+        color: #37946c;
+      }
+
+      .stat-icon.amber {
+        background: #fff3e5;
+        color: #c68738;
+      }
+
+      .stat-icon svg {
+        width: 16px;
+        height: 16px;
+      }
+
+      .stat-value {
+        margin-top: 9px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 27px;
+        letter-spacing: -0.8px;
+      }
+
+      .stat-value small {
+        margin-left: 5px;
+        color: #aaa9b5;
+        font-family:
+          Inter, ui-sans-serif, system-ui, sans-serif;
+        font-size: 11px;
+        letter-spacing: 0;
+      }
+
+      .dashboard-grid {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(275px, 0.9fr);
+        gap: 18px;
+      }
+
+      .panel {
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        background: var(--surface);
+      }
+
+      .collection-panel {
+        padding: 20px 21px 17px;
+      }
+
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 13px;
+        font-weight: 680;
+        letter-spacing: -0.15px;
+      }
+
+      .text-button {
+        padding: 4px 0;
+        border: 0;
+        background: none;
+        color: var(--purple);
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 650;
+      }
+
+      .photo-mosaic {
+        display: grid;
+        height: 225px;
+        grid-template-columns: 1.1fr 0.9fr 1fr;
+        grid-template-rows: 1fr 0.76fr;
+        gap: 8px;
+        margin-top: 17px;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+
+      .photo {
+        position: relative;
+        overflow: hidden;
+        border-radius: 9px;
+        background: #d8d1cb;
+      }
+
+      .photo::after {
+        position: absolute;
+        z-index: 1;
+        background: linear-gradient(180deg, transparent 38%, #15132656);
+        content: "";
+        inset: 0;
+      }
+
+      .photo-one {
+        grid-row: span 2;
+        background:
+          radial-gradient(ellipse at 70% 29%, #f8d7a6 0 9%, transparent 10%),
+          linear-gradient(145deg, transparent 49%, #42685c 50% 67%, transparent 68%),
+          linear-gradient(35deg, #b26f58 0 26%, transparent 27%),
+          linear-gradient(160deg, #e6a789, #ecceaa 53%, #92a891);
+      }
+
+      .photo-one::before {
+        position: absolute;
+        width: 140%;
+        height: 55%;
+        right: -17%;
+        bottom: -19%;
+        border-radius: 50% 50% 0 0;
+        background: linear-gradient(160deg, #526e5d, #243e45);
+        content: "";
+        transform: rotate(-12deg);
+      }
+
+      .photo-two {
+        background:
+          radial-gradient(ellipse at 48% 96%, #536448 0 28%, transparent 29%),
+          radial-gradient(ellipse at 81% 85%, #86926b 0 17%, transparent 18%),
+          linear-gradient(175deg, #9cb8b4 0 53%, #ddc19d 54% 67%, #c08765 68%);
+      }
+
+      .photo-three {
+        background:
+          radial-gradient(circle at 54% 34%, #f4cb87 0 13%, transparent 14%),
+          linear-gradient(145deg, transparent 52%, #8a9c8b 53% 70%, transparent 71%),
+          linear-gradient(160deg, #7a9fa9, #d9c8ae 57%, #d99271);
+      }
+
+      .photo-four {
+        background:
+          radial-gradient(ellipse at 30% 95%, #64826b 0 24%, transparent 25%),
+          radial-gradient(ellipse at 75% 100%, #445f59 0 35%, transparent 36%),
+          linear-gradient(175deg, #bfd2d5 0 48%, #f0cfaa 49% 70%, #b7755b 71%);
+      }
+
+      .photo-five {
+        background:
+          radial-gradient(ellipse at 42% 100%, #586b59 0 33%, transparent 34%),
+          linear-gradient(135deg, transparent 38%, #e8c69f 39% 61%, transparent 62%),
+          linear-gradient(160deg, #a5b7ba, #e8d0b1 56%, #bf806a);
+      }
+
+      .photo-label {
+        position: absolute;
+        z-index: 2;
+        right: 10px;
+        bottom: 9px;
+        left: 10px;
+        color: #fff;
+        font-size: 9px;
+        font-weight: 550;
+        text-shadow: 0 1px 5px #0008;
+      }
+
+      .collection-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 14px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .collection-footer strong {
+        color: #535164;
+        font-weight: 600;
+      }
+
+      .collection-location {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .collection-location svg {
+        width: 13px;
+        height: 13px;
+        color: #aaa8b8;
+      }
+
+      .activity-panel {
+        padding: 20px 19px 10px;
+      }
+
+      .activity-list {
+        margin-top: 11px;
+      }
+
+      .activity-item {
+        display: flex;
+        align-items: flex-start;
+        gap: 11px;
+        padding: 13px 0;
+        border-top: 1px solid #f0efed;
+      }
+
+      .activity-symbol {
+        display: grid;
+        width: 31px;
+        height: 31px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 10px;
+        background: var(--purple-pale);
+        color: var(--purple);
+      }
+
+      .activity-symbol.green {
+        background: #e9f5ee;
+        color: #37946c;
+      }
+
+      .activity-symbol.amber {
+        background: #fff3e5;
+        color: #c68738;
+      }
+
+      .activity-symbol svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      .activity-copy {
+        min-width: 0;
+        padding-top: 1px;
+      }
+
+      .activity-copy strong {
+        display: block;
+        font-size: 10px;
+        font-weight: 620;
+      }
+
+      .activity-copy span {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 9px;
+        line-height: 1.5;
+      }
+
+      .workflow {
+        margin-top: 18px;
+        padding: 20px;
+        border: 1px solid #e8e4ff;
+        border-radius: var(--radius);
+        background:
+          radial-gradient(ellipse at 100% 0%, #efecff 0, transparent 42%),
+          #fbfaff;
+      }
+
+      .workflow-inner {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .workflow-art {
+        position: relative;
+        display: grid;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 16px;
+        background: linear-gradient(145deg, #e4dfff, #d9d3ff);
+        color: #6959df;
+      }
+
+      .workflow-art svg {
+        width: 28px;
+        height: 28px;
+      }
+
+      .workflow-copy {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .workflow-copy p {
+        margin: 0 0 5px;
+        color: var(--purple);
+        font-size: 9px;
+        font-weight: 710;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+      }
+
+      .workflow-copy h2 {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 19px;
+        font-weight: 400;
+        letter-spacing: -0.3px;
+      }
+
+      .workflow-copy span {
+        display: block;
+        margin-top: 5px;
+        color: var(--muted);
+        font-size: 10px;
+        line-height: 1.5;
+      }
+
+      .secondary-button {
+        display: inline-flex;
+        min-height: 38px;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 13px;
+        border: 1px solid #e3dfff;
+        border-radius: 10px;
+        background: #fff;
+        color: #5d4bd7;
+        cursor: pointer;
+        font-size: 10px;
+        font-weight: 640;
+        transition:
+          border-color 160ms ease,
+          background 160ms ease;
+      }
+
+      .secondary-button:hover {
+        border-color: #b8afff;
+        background: #f8f6ff;
+      }
+
+      .secondary-button svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      .privacy-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin: 22px 0 0;
+        color: #9998a5;
+        font-size: 10px;
+      }
+
+      .privacy-note svg {
+        width: 13px;
+        height: 13px;
+        color: #64a383;
+      }
+
+      .view-panel {
+        padding: 20px;
+      }
+
+      .view-panel > p {
+        margin: 8px 0 15px;
+        color: var(--muted);
+        font-size: 12px;
+      }
+
+      .file-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .file-row {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto auto;
+        gap: 18px;
+        align-items: center;
+        padding: 12px 13px;
+        border: 1px solid #efeeeb;
+        border-radius: 11px;
+      }
+
+      .file-name {
+        overflow: hidden;
+        color: #464456;
+        font-size: 11px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .file-path,
+      .file-size {
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .empty-state {
+        padding: 35px 20px;
+        border: 1px dashed #dedce8;
+        border-radius: 13px;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.7;
+        text-align: center;
+      }
+
+      .empty-state strong {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+
+      .notice {
+        position: fixed;
+        right: 24px;
+        bottom: 24px;
+        z-index: 5;
+        max-width: min(410px, calc(100vw - 32px));
+        padding: 12px 16px;
+        transform: translateY(12px);
+        border: 1px solid #dedbe9;
+        border-radius: 12px;
+        background: #fff;
+        box-shadow: 0 9px 28px #25213c1c;
+        color: #514d63;
+        font-size: 12px;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 180ms ease,
+          transform 180ms ease;
+      }
+
+      .notice.visible {
+        transform: translateY(0);
+        opacity: 1;
+      }
+
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        clip-path: inset(50%);
+      }
+
+      @media (max-width: 1000px) {
+        .app {
+          grid-template-columns: 210px minmax(0, 1fr);
+        }
+
+        .workspace {
+          padding-right: 28px;
+          padding-left: 28px;
+        }
+
+        .dashboard-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .activity-panel {
+          padding-bottom: 17px;
+        }
+
+        .activity-list {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 12px;
+        }
+
+        .activity-item {
+          border-top: 1px solid #f0efed;
+        }
+      }
+
+      @media (max-width: 700px) {
+        .app {
+          display: block;
+        }
+
+        .sidebar {
+          position: sticky;
+          z-index: 4;
+          top: 0;
+          height: auto;
+          min-height: 0;
+          padding: 11px 16px;
+        }
+
+        .brand {
+          padding: 0 2px;
+          font-size: 15px;
+        }
+
+        .brand-mark {
+          width: 31px;
+          height: 31px;
+          border-radius: 10px;
+        }
+
+        .library-switcher,
+        .nav-label,
+        .sidebar-bottom {
+          display: none;
+        }
+
+        .nav {
+          display: flex;
+          gap: 3px;
+          margin-top: 10px;
+          overflow-x: auto;
+          scrollbar-width: none;
+        }
+
+        .nav::-webkit-scrollbar {
+          display: none;
+        }
+
+        .nav-button {
+          min-height: 36px;
+          flex: 0 0 auto;
+          gap: 7px;
+          padding: 0 10px;
+          font-size: 11px;
+        }
+
+        .nav-icon {
+          width: 15px;
+          height: 15px;
+        }
+
+        .nav-count {
+          min-width: 19px;
+          padding: 2px 4px;
+        }
+
+        .workspace {
+          padding: 0 19px 40px;
+        }
+
+        .topbar {
+          height: 59px;
+        }
+
+        .topbar-right {
+          gap: 12px;
+        }
+
+        .hero {
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 17px;
+          padding: 32px 0 23px;
+        }
+
+        h1 {
+          font-size: 35px;
+        }
+
+        .hero-copy {
+          font-size: 12px;
+        }
+
+        .stats {
+          gap: 8px;
+        }
+
+        .stat-card {
+          min-height: 94px;
+          padding: 12px 11px;
+        }
+
+        .stat-top {
+          align-items: flex-start;
+          font-size: 9px;
+        }
+
+        .stat-icon {
+          width: 25px;
+          height: 25px;
+          border-radius: 8px;
+        }
+
+        .stat-icon svg {
+          width: 13px;
+          height: 13px;
+        }
+
+        .stat-value {
+          margin-top: 7px;
+          font-size: 22px;
+        }
+
+        .stat-value small {
+          display: block;
+          margin: 2px 0 0;
+          font-size: 9px;
+        }
+
+        .collection-panel,
+        .activity-panel {
+          padding: 16px;
+        }
+
+        .photo-mosaic {
+          height: 190px;
+          gap: 6px;
+        }
+
+        .activity-list {
+          grid-template-columns: 1fr;
+          gap: 0;
+        }
+
+        .activity-item {
+          padding: 11px 0;
+        }
+
+        .workflow {
+          padding: 16px;
+        }
+
+        .workflow-inner {
+          align-items: flex-start;
+          flex-wrap: wrap;
+          gap: 12px;
+        }
+
+        .workflow-art {
+          width: 45px;
+          height: 45px;
+          border-radius: 13px;
+        }
+
+        .workflow-art svg {
+          width: 23px;
+          height: 23px;
+        }
+
+        .workflow-copy {
+          width: calc(100% - 60px);
+          flex: initial;
+        }
+
+        .workflow-copy h2 {
+          font-size: 17px;
+        }
+
+        .workflow-inner > .secondary-button {
+          margin-left: 57px;
+        }
+
+        .collection-footer {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+
+        .file-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 5px 10px;
+        }
+
+        .file-path {
+          grid-column: 1;
+        }
+
+        .file-size {
+          grid-column: 2;
+          grid-row: 1 / span 2;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <aside class="sidebar" aria-label="Main sidebar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 8.2 6.4 6h4l1.1 1.7h6.2A2.3 2.3 0 0 1 20 10v7a2.3 2.3 0 0 1-2.3 2.3H6.3A2.3 2.3 0 0 1 4 17v-6.7a2.2 2.2 0 0 1 1-2.1Z"
+                stroke="white"
+                stroke-linejoin="round"
+                stroke-width="1.5"
+              />
+              <circle cx="12" cy="13" r="3.1" fill="#BBD7FF" stroke="white" stroke-width="1.2" />
+              <circle cx="12" cy="13" r="1.2" fill="#6974E9" />
+            </svg>
+          </span>
+          FrameFlow
+        </div>
+
+        <div class="library-switcher">
+          <div class="library-avatar" aria-hidden="true">F</div>
+          <div class="library-name">
+            <strong id="library-label">Sample library</strong>
+            <span>Illustrative preview</span>
+          </div>
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="m4.5 6.5 3.5 3 3.5-3" stroke="#A4A2BB" stroke-width="1.4" />
+          </svg>
+        </div>
+
+        <p class="nav-label">Workspace</p>
+        <nav class="nav" aria-label="Workspace">
+          <button class="nav-button" type="button" data-view="overview" aria-current="page">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+              <rect x="11.5" y="2.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+              <rect x="2.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+              <rect x="11.5" y="11.5" width="6" height="6" rx="1.5" stroke="currentColor" stroke-width="1.4" />
+            </svg>
+            Overview
+          </button>
+          <button class="nav-button" type="button" data-view="library">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" stroke-width="1.4" />
+              <circle cx="7" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3" />
+              <path d="m4 15 4.1-4.1a1.3 1.3 0 0 1 1.8 0L12 13l1.5-1.5a1.4 1.4 0 0 1 2 0L17 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+            </svg>
+            Photo library
+            <span class="nav-count" id="photo-count">0</span>
+          </button>
+          <button class="nav-button" type="button" data-view="duplicates">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="10" height="12" rx="2" stroke="currentColor" stroke-width="1.4" />
+              <path d="M7 6.5h3M7 9h3M7 11.5h2" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+              <path d="M7 17h8a2 2 0 0 0 2-2V7" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+            </svg>
+            Duplicates
+            <span class="nav-count" id="duplicate-count">0</span>
+          </button>
+          <button class="nav-button" type="button" data-view="organize">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M2.5 6.5h6l1.6 1.7h7.4v7.3a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5V6.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+              <path d="M2.5 6.5V4.8A1.3 1.3 0 0 1 3.8 3.5h4L9.5 5h3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+              <path d="M7 12.2h6m-2.2-2.2 2.2 2.2-2.2 2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+            </svg>
+            Organize
+          </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="privacy-card">
+            <div class="privacy-title">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.7 13 3.6v3.7c0 3.1-2 5.7-5 7-3-1.3-5-3.9-5-7V3.6l5-1.9Z" stroke="currentColor" stroke-width="1.25" />
+                <path d="m5.7 7.8 1.5 1.5 3.2-3.1" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" />
+              </svg>
+              Your library stays yours
+            </div>
+            <p>Photos are scanned on your device. Nothing is uploaded or changed.</p>
+          </div>
+          <div class="profile">
+            <div class="profile-avatar" aria-hidden="true">A</div>
+            <div><strong>Alex Morgan</strong><span>Personal workspace</span></div>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="breadcrumb-current">Overview</strong></div>
+          <div class="topbar-right">
+            <span class="local-badge">Design preview</span>
+            <button class="icon-button" type="button" aria-label="Help and information" id="help-button">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.4" />
+                <path d="M8.2 7.5a1.9 1.9 0 1 1 3.1 1.5c-.8.6-1.3.8-1.3 1.8M10 13.7v.1" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="content">
+          <section class="hero">
+            <div>
+              <p class="eyebrow" id="hero-eyebrow">A calmer kind of photo library</p>
+              <h1 id="page-title">Your photos,<br />back in focus.</h1>
+              <p class="hero-copy" id="page-description">A little more order for the moments you want to keep.</p>
+            </div>
+            <button class="primary-button" type="button" id="choose-folder">
+              <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                <path d="M2.5 6.5h6l1.6 1.7h7.4v7.3a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5V6.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                <path d="M10 9.5v5m-2.5-2.5h5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+              </svg>
+              Choose a photo folder
+            </button>
+          </section>
+
+          <section id="overview-view" data-panel="overview">
+            <div class="stats" aria-label="Library summary">
+              <article class="stat-card">
+                <div class="stat-top">
+                  <span>Photos in your library</span>
+                  <span class="stat-icon">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" stroke-width="1.4" />
+                      <circle cx="7" cy="8" r="1.5" stroke="currentColor" stroke-width="1.3" />
+                      <path d="m4 15 4.1-4.1a1.3 1.3 0 0 1 1.8 0L12 13l1.5-1.5a1.4 1.4 0 0 1 2 0L17 13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="stat-value" id="stat-photos">2,486 <small>photos</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-top">
+                  <span>Library size</span>
+                  <span class="stat-icon green">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <path d="M10 2.5v15M14.2 6a2.2 2.2 0 0 0-2.2-2.1H8.2a2.2 2.2 0 0 0 0 4.4h3.6a2.2 2.2 0 0 1 0 4.4H8a2.2 2.2 0 0 1-2.2-2.1" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="stat-value" id="stat-size">18.4 <small>GB</small></div>
+              </article>
+              <article class="stat-card">
+                <div class="stat-top">
+                  <span>Exact duplicates</span>
+                  <span class="stat-icon amber">
+                    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                      <rect x="3" y="3" width="10" height="12" rx="2" stroke="currentColor" stroke-width="1.4" />
+                      <path d="M7 6.5h3M7 9h3M7 11.5h2" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+                      <path d="M7 17h8a2 2 0 0 0 2-2V7" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+                    </svg>
+                  </span>
+                </div>
+                <div class="stat-value" id="stat-duplicates">24 <small>groups</small></div>
+              </article>
+            </div>
+
+            <div class="dashboard-grid">
+              <section class="panel collection-panel" aria-labelledby="collection-title">
+                <div class="panel-heading">
+                  <h2 id="collection-title">A glimpse of your collection</h2>
+                  <button class="text-button" type="button" data-open-view="library">View photo library&nbsp; →</button>
+                </div>
+                <div class="photo-mosaic" aria-label="Illustrated preview of a travel photo collection">
+                  <div class="photo photo-one"><span class="photo-label">A little further west</span></div>
+                  <div class="photo photo-two"><span class="photo-label">Coastal mornings</span></div>
+                  <div class="photo photo-three"><span class="photo-label">Last light</span></div>
+                  <div class="photo photo-four"><span class="photo-label">Somewhere quiet</span></div>
+                  <div class="photo photo-five"><span class="photo-label">The long way home</span></div>
+                </div>
+                <div class="collection-footer">
+                  <span class="collection-location">
+                    <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path d="M13 6.7c0 3.4-5 7-5 7s-5-3.6-5-7a5 5 0 1 1 10 0Z" stroke="currentColor" stroke-width="1.3" />
+                      <circle cx="8" cy="6.7" r="1.7" stroke="currentColor" stroke-width="1.3" />
+                    </svg>
+                    <span id="folder-label">A glimpse of the coast</span>
+                  </span>
+                  <span><strong id="footer-photo-count">2,486 photos</strong>&nbsp; · &nbsp;Sample collection</span>
+                </div>
+              </section>
+
+              <section class="panel activity-panel" aria-labelledby="activity-title">
+                <div class="panel-heading"><h2 id="activity-title">A good place to start</h2></div>
+                <div class="activity-list">
+                  <div class="activity-item">
+                    <span class="activity-symbol">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M3 4.5h5l1.5 1.7H17v9.3H3V4.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                        <path d="M10 8v5m-2.5-2.5h5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+                      </svg>
+                    </span>
+                    <div class="activity-copy"><strong>Pick a folder to begin</strong><span>Start with a collection on this device.</span></div>
+                  </div>
+                  <div class="activity-item">
+                    <span class="activity-symbol green">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <circle cx="8.8" cy="8.8" r="5.6" stroke="currentColor" stroke-width="1.4" />
+                        <path d="m13 13 4 4m-10.2-8.2h4m-2-2v4" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
+                      </svg>
+                    </span>
+                    <div class="activity-copy"><strong>Find exact duplicates</strong><span>Spot byte-for-byte copies, safely.</span></div>
+                  </div>
+                  <div class="activity-item">
+                    <span class="activity-symbol amber">
+                      <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M2.5 6.5h6l1.6 1.7h7.4v7.3a1.5 1.5 0 0 1-1.5 1.5H4a1.5 1.5 0 0 1-1.5-1.5V6.5Z" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" />
+                        <path d="M7 12.2h6m-2.2-2.2 2.2 2.2-2.2 2.2" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.3" />
+                      </svg>
+                    </span>
+                    <div class="activity-copy"><strong>Plan a tidy-up</strong><span>Preview date-based folders before copying.</span></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+
+            <section class="workflow" aria-labelledby="workflow-title">
+              <div class="workflow-inner">
+                <div class="workflow-art" aria-hidden="true">
+                  <svg viewBox="0 0 32 32" fill="none">
+                    <rect x="4" y="5" width="24" height="22" rx="4" stroke="currentColor" stroke-width="1.6" />
+                    <circle cx="11" cy="12" r="2.3" stroke="currentColor" stroke-width="1.5" />
+                    <path d="m6.8 24 6.3-6.3a2 2 0 0 1 2.8 0l3.2 3.2 2.4-2.4a2 2 0 0 1 2.8 0l1 1" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" />
+                  </svg>
+                </div>
+                <div class="workflow-copy">
+                  <p>Your first step</p>
+                  <h2 id="workflow-title">Let’s bring your photos together.</h2>
+                  <span>Choose a folder. We’ll take it from there — originals stay right where they are.</span>
+                </div>
+                <button class="secondary-button" type="button" id="workflow-choose">
+                  Choose a folder
+                  <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path d="M3 8h10m-4-4 4 4-4 4" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.4" />
+                  </svg>
+                </button>
+              </div>
+            </section>
+            <p class="privacy-note">
+              <svg viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path d="M8 1.7 13 3.6v3.7c0 3.1-2 5.7-5 7-3-1.3-5-3.9-5-7V3.6l5-1.9Z" stroke="currentColor" stroke-width="1.25" />
+                <path d="m5.7 7.8 1.5 1.5 3.2-3.1" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.25" />
+              </svg>
+              Your photos never leave your device.
+            </p>
+          </section>
+
+          <section class="panel view-panel" id="library-view" data-panel="library" hidden>
+            <div class="panel-heading">
+              <h2>Photo library</h2>
+              <button class="text-button" type="button" id="library-rescan">Choose another folder</button>
+            </div>
+            <p id="library-summary">Choose a folder to browse its supported image files.</p>
+            <div class="file-list" id="library-files"></div>
+          </section>
+
+          <section class="panel view-panel" id="duplicates-view" data-panel="duplicates" hidden>
+            <div class="panel-heading">
+              <h2>Exact duplicates</h2>
+              <button class="text-button" type="button" id="find-duplicates">Find duplicates</button>
+            </div>
+            <p>Only byte-for-byte matches are grouped. Similar-looking photos are not considered duplicates.</p>
+            <div id="duplicate-results" class="empty-state"><strong>Nothing has been scanned yet</strong>Choose a folder first, then compare files locally using SHA-256.</div>
+          </section>
+
+          <section class="panel view-panel" id="organize-view" data-panel="organize" hidden>
+            <div class="panel-heading">
+              <h2>Organize preview</h2>
+              <button class="text-button" type="button" id="build-plan">Preview folders</button>
+            </div>
+            <p>Preview a date-based layout before copying. Originals are never moved or deleted.</p>
+            <div id="organize-results" class="empty-state"><strong>Your originals stay untouched</strong>Choose a folder to preview the date folders your photos could be copied into.</div>
+          </section>
+        </div>
+      </main>
+    </div>
+
+    <input class="sr-only" id="folder-input" type="file" webkitdirectory multiple />
+    <div class="notice" id="notice" role="status" aria-live="polite"></div>
+    <script>
+      (() => {
+        const supported = new Set([
+          "jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "heic",
+          "arw", "cr2", "cr3", "dng", "nef", "orf", "pef", "raf", "rw2", "srw",
+        ]);
+        const input = document.querySelector("#folder-input");
+        const notice = document.querySelector("#notice");
+        const filesByPath = new Map();
+        let noticeTimer;
+        let duplicateGroups = [];
+
+        const formatBytes = (bytes) => {
+          if (bytes < 1000) return `${bytes} B`;
+          const units = ["KB", "MB", "GB", "TB"];
+          let value = bytes / 1000;
+          let unit = 0;
+          while (value >= 1000 && unit < units.length - 1) {
+            value /= 1000;
+            unit += 1;
+          }
+          return `${value.toFixed(1)} ${units[unit]}`;
+        };
+
+        const showNotice = (message) => {
+          notice.textContent = message;
+          notice.classList.add("visible");
+          window.clearTimeout(noticeTimer);
+          noticeTimer = window.setTimeout(() => notice.classList.remove("visible"), 3600);
+        };
+
+        const supportedFiles = () =>
+          [...filesByPath.values()].filter((file) => {
+            const extension = file.name.split(".").pop()?.toLowerCase();
+            return extension && supported.has(extension);
+          });
+
+        const setStat = (selector, value, unit) => {
+          document.querySelector(selector).innerHTML = `${value} <small>${unit}</small>`;
+        };
+
+        const renderLibrary = () => {
+          const files = supportedFiles().sort((a, b) =>
+            a.webkitRelativePath.localeCompare(b.webkitRelativePath, undefined, { sensitivity: "base" }),
+          );
+          const total = files.reduce((sum, file) => sum + file.size, 0);
+          const size = total < 1_000_000_000
+            ? (total / 1_000_000).toFixed(1)
+            : (total / 1_000_000_000).toFixed(1);
+          const sizeUnit = total < 1_000_000_000 ? "MB" : "GB";
+          setStat("#stat-photos", files.length.toLocaleString(), "photos");
+          setStat("#stat-size", size, sizeUnit);
+          setStat("#stat-duplicates", duplicateGroups.length, "groups");
+          document.querySelector("#photo-count").textContent = files.length.toLocaleString();
+          document.querySelector("#duplicate-count").textContent = duplicateGroups.length.toString();
+          document.querySelector("#footer-photo-count").textContent =
+            `${files.length.toLocaleString()} ${files.length === 1 ? "photo" : "photos"}`;
+          document.querySelector("#library-summary").textContent =
+            `${files.length.toLocaleString()} supported ${files.length === 1 ? "image" : "images"} · ${formatBytes(total)} total`;
+          const rows = document.querySelector("#library-files");
+          rows.replaceChildren();
+
+          if (files.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            empty.innerHTML = "<strong>No supported photos found</strong>Try a folder containing JPEG, PNG, TIFF, WebP, HEIC, or common RAW files.";
+            rows.append(empty);
+            return;
+          }
+
+          for (const file of files.slice(0, 80)) {
+            const row = document.createElement("div");
+            row.className = "file-row";
+            const name = document.createElement("span");
+            name.className = "file-name";
+            name.textContent = file.name;
+            name.title = file.name;
+            const path = document.createElement("span");
+            path.className = "file-path";
+            path.textContent = file.webkitRelativePath.split("/").slice(1, -1).join("/") || "Library root";
+            const sizeLabel = document.createElement("span");
+            sizeLabel.className = "file-size";
+            sizeLabel.textContent = formatBytes(file.size);
+            row.append(name, path, sizeLabel);
+            rows.append(row);
+          }
+
+          if (files.length > 80) {
+            const note = document.createElement("p");
+            note.className = "file-path";
+            note.textContent = `Showing the first 80 of ${files.length.toLocaleString()} images.`;
+            rows.append(note);
+          }
+        };
+
+        const openView = (view) => {
+          document.querySelectorAll("[data-panel]").forEach((panel) => {
+            panel.hidden = panel.dataset.panel !== view;
+          });
+          document.querySelectorAll(".nav-button").forEach((button) => {
+            if (button.dataset.view === view) button.setAttribute("aria-current", "page");
+            else button.removeAttribute("aria-current");
+          });
+          const labels = {
+            overview: ["Overview", "A calmer kind of photo library", "Your photos,<br />back in focus.", "A little more order for the moments you want to keep."],
+            library: ["Photo library", "Your collection", "Every photo, in one place.", "Browse the supported images found in your selected folder."],
+            duplicates: ["Duplicates", "A little less repetition", "Keep the one that matters.", "Compare exact copies without changing a single original."],
+            organize: ["Organize", "A fresh start, at your pace", "A plan before a move.", "Preview a simple date-based folder layout before copying."],
+          }[view];
+          document.querySelector("#breadcrumb-current").textContent = labels[0];
+          document.querySelector("#hero-eyebrow").textContent = labels[1];
+          document.querySelector("#page-title").innerHTML = labels[2];
+          document.querySelector("#page-description").textContent = labels[3];
+          document.querySelector(".hero").hidden = false;
+        };
+
+        document.querySelectorAll(".nav-button").forEach((button) => {
+          button.addEventListener("click", () => openView(button.dataset.view));
+        });
+        document.querySelectorAll("[data-open-view]").forEach((button) => {
+          button.addEventListener("click", () => openView(button.dataset.openView));
+        });
+        document.querySelectorAll("#choose-folder, #workflow-choose, #library-rescan").forEach((button) => {
+          button.addEventListener("click", () => input.click());
+        });
+
+        input.addEventListener("change", () => {
+          filesByPath.clear();
+          for (const file of input.files || []) filesByPath.set(file.webkitRelativePath || file.name, file);
+          duplicateGroups = [];
+          const firstFile = input.files?.[0];
+          const folderName = firstFile?.webkitRelativePath.split("/")[0] || "Selected folder";
+          document.querySelector("#library-label").textContent = folderName;
+          document.querySelector("#folder-label").textContent = folderName;
+          document.querySelector("#collection-title").textContent = `Inside ${folderName}`;
+          document.querySelector("#workflow-title").textContent = "Your folder is in focus.";
+          document.querySelector(".workflow-copy > p").textContent = "Folder selected";
+          document.querySelector(".workflow-copy > span").textContent =
+            "Your files stay on this device. Choose duplicates or preview a tidy date-based layout.";
+          renderLibrary();
+          openView("overview");
+          showNotice(`${supportedFiles().length.toLocaleString()} supported images found in ${folderName}.`);
+        });
+
+        document.querySelector("#find-duplicates").addEventListener("click", async (event) => {
+          const files = supportedFiles();
+          if (files.length === 0) {
+            showNotice("Choose a photo folder before finding duplicates.");
+            return;
+          }
+          const button = event.currentTarget;
+          button.disabled = true;
+          button.textContent = "Comparing locally…";
+          const results = document.querySelector("#duplicate-results");
+          results.className = "empty-state";
+          results.textContent = "Comparing same-size files with SHA-256. Everything stays on this device.";
+          try {
+            if (!crypto.subtle) throw new Error("Secure-context cryptography is unavailable.");
+            const bySize = new Map();
+            for (const file of files) {
+              const group = bySize.get(file.size) || [];
+              group.push(file);
+              bySize.set(file.size, group);
+            }
+            const byHash = new Map();
+            for (const group of bySize.values()) {
+              if (group.length < 2) continue;
+              for (const file of group) {
+                const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+                const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+                const matches = byHash.get(hash) || [];
+                matches.push(file);
+                byHash.set(hash, matches);
+              }
+            }
+            duplicateGroups = [...byHash.values()].filter((group) => group.length > 1);
+            document.querySelector("#duplicate-count").textContent = duplicateGroups.length.toString();
+            setStat("#stat-duplicates", duplicateGroups.length, "groups");
+            results.className = "file-list";
+            results.replaceChildren();
+            if (duplicateGroups.length === 0) {
+              results.className = "empty-state";
+              results.innerHTML = "<strong>No exact duplicates found</strong>Your selected folder has no byte-for-byte copies.";
+            } else {
+              duplicateGroups.forEach((group, index) => {
+                const heading = document.createElement("div");
+                heading.className = "file-row";
+                const title = document.createElement("strong");
+                title.className = "file-name";
+                title.textContent = `Duplicate group ${index + 1} · ${group.length} files`;
+                heading.append(title);
+                results.append(heading);
+                group.forEach((file) => {
+                  const row = document.createElement("div");
+                  row.className = "file-row";
+                  const name = document.createElement("span");
+                  name.className = "file-name";
+                  name.textContent = file.webkitRelativePath || file.name;
+                  const size = document.createElement("span");
+                  size.className = "file-size";
+                  size.textContent = formatBytes(file.size);
+                  row.append(name, size);
+                  results.append(row);
+                });
+              });
+            }
+            showNotice(`${duplicateGroups.length} exact duplicate group${duplicateGroups.length === 1 ? "" : "s"} found.`);
+          } catch (error) {
+            results.className = "empty-state";
+            results.textContent = error.message || "Duplicate comparison failed.";
+            showNotice("Could not compare files. Try opening the design from a local web server.");
+          } finally {
+            button.disabled = false;
+            button.textContent = "Find duplicates";
+          }
+        });
+
+        document.querySelector("#build-plan").addEventListener("click", () => {
+          const files = supportedFiles();
+          const results = document.querySelector("#organize-results");
+          if (files.length === 0) {
+            showNotice("Choose a photo folder before previewing an organization plan.");
+            return;
+          }
+          const groups = new Map();
+          for (const file of files) {
+            const day = new Date(file.lastModified).toLocaleDateString("en-CA");
+            groups.set(day, (groups.get(day) || 0) + 1);
+          }
+          results.className = "file-list";
+          results.replaceChildren();
+          [...groups].sort(([a], [b]) => a.localeCompare(b)).forEach(([day, count]) => {
+            const row = document.createElement("div");
+            row.className = "file-row";
+            const destination = document.createElement("span");
+            destination.className = "file-name";
+            destination.textContent = `${day}/`;
+            const detail = document.createElement("span");
+            detail.className = "file-size";
+            detail.textContent = `${count} ${count === 1 ? "photo" : "photos"}`;
+            row.append(destination, detail);
+            results.append(row);
+          });
+          showNotice(`Preview ready: ${groups.size} date folders. No files were changed.`);
+        });
+
+        document.querySelector("#help-button").addEventListener("click", () => {
+          showNotice("FrameFlow scans locally. It never uploads, moves, or deletes your originals.");
+        });
+        document.querySelector("#folder-input").addEventListener("cancel", () => {
+          showNotice("No folder selected. Your library has not been changed.");
+        });
+        document.querySelector("#folder-input").addEventListener("change", () => {
+          if (input.files?.length === 0) showNotice("No supported images were selected.");
+        });
+      })();
+    </script>
+  </body>
+</html>

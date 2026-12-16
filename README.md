@@ -14,7 +14,7 @@ An elegant, local-first command-line toolkit for bringing order to your photo li
 
 <br />
 
-[Get started](#get-started) · [Commands](#commands) · [Safety](#safety-by-design) · [Roadmap](#roadmap)
+[Design preview](design/) · [Get started](#get-started) · [Commands](#commands) · [Safety](#safety-by-design) · [Roadmap](#roadmap)
 
 </div>
 
