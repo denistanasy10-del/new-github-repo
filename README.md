@@ -6,7 +6,7 @@
 
 **Spend less time sorting. Spend more time creating.**
 
-An elegant, local-first command-line toolkit for bringing order to your photo library.
+An elegant, local-first photo library and organization toolkit.
 
 [![Tests](https://github.com/denistanasy10-del/new-github-repo/actions/workflows/tests.yml/badge.svg)](https://github.com/denistanasy10-del/new-github-repo/actions/workflows/tests.yml)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
@@ -14,22 +14,22 @@ An elegant, local-first command-line toolkit for bringing order to your photo li
 
 <br />
 
-[Design preview](design/) · [Get started](#get-started) · [Commands](#commands) · [Safety](#safety-by-design) · [Roadmap](#roadmap)
+[Launch the app](#launch-the-app) · [Get started](#get-started) · [Commands](#commands) · [Safety](#safety-by-design) · [Development](#development)
 
 </div>
 
-FrameFlow makes the first pass through a messy photo folder feel simple. Scan what you have, find exact duplicates, and plan a clean date-based layout—all from your terminal, with your files staying on your device.
+FrameFlow gives your photo folders a calm, private workspace. Browse and search a local photo library in your browser, compare exact duplicates, preview a date-based plan, or use the CLI to safely copy files into folders. Your photos stay on your device.
 
-> **Early release · CLI available**
-> Desktop browsing, EXIF capture dates, thumbnails, and a persistent catalog are not part of this release.
+> **Local-first · no cloud account**
+> The browser library scans a folder you explicitly select and keeps it in memory only. It does not create an account, catalog, upload, move, or delete photos.
 
 ## At a glance
 
-| Discover | Compare | Organize |
+| Browse | Compare | Organize |
 |:--|:--|:--|
-| Recursively scan common image and camera RAW formats. | Find byte-for-byte duplicates with streaming SHA-256. | Preview a date-based layout, then explicitly copy when ready. |
+| Preview supported images and search file names in a selected folder. | Find exact duplicates without loading entire files into memory. | Preview a date-based layout in the app; explicitly copy with the CLI. |
 
-No cloud account. No runtime dependencies. No moving or deleting originals.
+No cloud account. No runtime dependencies. No changes to originals by default.
 
 ## Get started
 
@@ -59,6 +59,22 @@ Install FrameFlow:
 python -m pip install -e .
 ```
 
+### Launch the app
+
+```bash
+frameflow app
+```
+
+FrameFlow opens a private, loopback-only page in your browser. Select a photo folder to view supported image previews, search file names, compare exact duplicates, and preview date folders. The app server runs only while the command is open; press `Ctrl+C` to stop it. If the browser does not open automatically, copy the local address shown in the terminal.
+
+To keep the terminal URL handy and open it yourself:
+
+```bash
+frameflow app --no-browser
+```
+
+The app can preview an organization plan but does not copy or alter files. To perform a copy, use the CLI command below.
+
 ### Your first scan
 
 ```console
@@ -85,7 +101,7 @@ Lists supported files with readable sizes and reports a total. Scanning is read-
 frameflow duplicates ~/Pictures
 ```
 
-Only files with matching SHA-256 hashes are reported as duplicates. Similar-looking photos and resized or re-encoded copies are not detected.
+Only byte-for-byte identical files are reported as duplicates. Similar-looking photos and resized or re-encoded copies are not detected.
 
 ### Preview, then copy into date folders
 
@@ -111,15 +127,15 @@ frameflow --version
 
 JPEG, PNG, GIF, BMP, TIFF, WebP, HEIC, and common RAW extensions: ARW, CR2, CR3, DNG, NEF, ORF, PEF, RAF, RW2, and SRW.
 
-FrameFlow currently identifies files by extension. It does not decode, validate, generate thumbnails, or read image metadata.
+FrameFlow identifies files by extension. The browser can preview formats supported by your browser; some camera RAW and HEIC files may appear as file-type tiles instead. Modification dates are used for organization; EXIF capture dates are not read.
 
 ## Safety by design
 
 | Default | Guarantee |
 |:--|:--|
-| **Local-only** | No photos or metadata are uploaded. FrameFlow makes no network requests. |
+| **Local-only** | Photos are not uploaded. The browser app serves its bundled page from a loopback-only local server. |
 | **Read-only scan** | Scanning and duplicate detection never change your library. |
-| **Preview first** | Organization shows the proposed layout; `--apply` is required to copy. |
+| **Preview first** | The app shows a plan only; `--apply` is required in the CLI to copy. |
 | **Keep originals** | Files are copied, never moved or deleted. |
 | **No silent overwrite** | Name collisions get a numbered suffix; existing files are left untouched. |
 | **Change-aware** | A source file that changes after preview is rejected during copying. |
@@ -140,13 +156,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the development and pull request work
 
 ## Roadmap
 
-The current release is intentionally focused on safe file discovery and organization. Potential next steps:
+The app and CLI intentionally focus on safe discovery and organization. Potential next steps:
 
 - EXIF capture-date and camera metadata
-- A local searchable catalog
-- Thumbnail review and keyboard-first photo triage
+- An optional persistent local catalog
+- Keyboard-first photo triage
 - Similarity detection for near-duplicate images
-- A cross-platform desktop interface
 
 These are ideas, not promises or currently available features. Suggestions and focused contributions are welcome via [GitHub Issues](https://github.com/denistanasy10-del/new-github-repo/issues).
 

@@ -32,6 +32,21 @@ class DuplicateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             find_exact_duplicates([], chunk_size=0)
 
+    def test_rejects_a_candidate_changed_after_scanning(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            folder = Path(temporary_directory)
+            first = folder / "first.jpg"
+            second = folder / "second.jpg"
+            first.write_bytes(b"same")
+            second.write_bytes(b"same")
+            images = scan_folder(folder)
+            second.write_bytes(b"else")
+            original_time = next(image.modified_at_ns for image in images if image.path == second)
+            os.utime(second, ns=(original_time, original_time + 1_000_000_000))
+
+            with self.assertRaisesRegex(ValueError, "changed while comparing"):
+                find_exact_duplicates(images)
+
 
 class OrganizationTests(unittest.TestCase):
     def test_preview_and_copy_preserve_source_files(self) -> None:

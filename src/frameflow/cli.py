@@ -10,6 +10,7 @@ from frameflow.analysis import (
     plan_organization,
 )
 from frameflow.scanner import scan_folder
+from frameflow.webapp import main as run_app
 
 
 def main() -> None:
@@ -44,12 +45,32 @@ def main() -> None:
         help="Copy files (default is preview only; originals are kept)",
     )
 
+    app_parser = commands.add_parser(
+        "app", help="Open the local browser-based photo library"
+    )
+    app_parser.add_argument(
+        "--port",
+        type=int,
+        default=0,
+        help="Local port to use (default: choose an available port)",
+    )
+    app_parser.add_argument(
+        "--no-browser",
+        action="store_true",
+        help="Print the local URL without opening a browser",
+    )
+
     args = parser.parse_args()
     try:
         if args.command == "scan":
             _scan(args.folder)
         elif args.command == "duplicates":
             _duplicates(args.folder)
+        elif args.command == "app":
+            app_args = ["--port", str(args.port)]
+            if args.no_browser:
+                app_args.append("--no-browser")
+            run_app(app_args)
         else:
             _organize(args.folder, args.destination, args.apply)
     except (OSError, ValueError) as error:

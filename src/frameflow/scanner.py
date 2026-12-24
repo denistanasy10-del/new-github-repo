@@ -33,6 +33,7 @@ IMAGE_EXTENSIONS = frozenset(
 class ImageFile:
     path: Path
     size_bytes: int
+    modified_at_ns: int
 
 
 def scan_folder(folder: Path) -> list[ImageFile]:
@@ -64,6 +65,13 @@ def scan_folder(folder: Path) -> list[ImageFile]:
                 continue
             if not path.is_file():
                 continue
-            images.append(ImageFile(path=path, size_bytes=path.stat().st_size))
+            image_stat = path.stat()
+            images.append(
+                ImageFile(
+                    path=path,
+                    size_bytes=image_stat.st_size,
+                    modified_at_ns=image_stat.st_mtime_ns,
+                )
+            )
 
     return sorted(images, key=lambda image: str(image.path).casefold())
