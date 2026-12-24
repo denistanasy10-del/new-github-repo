@@ -40,9 +40,17 @@ class DuplicateTests(unittest.TestCase):
             first.write_bytes(b"same")
             second.write_bytes(b"same")
             images = scan_folder(folder)
+            scanned_second = next(
+                image for image in images if image.path.name == second.name
+            )
             second.write_bytes(b"else")
-            original_time = next(image.modified_at_ns for image in images if image.path == second)
-            os.utime(second, ns=(original_time, original_time + 1_000_000_000))
+            os.utime(
+                scanned_second.path,
+                ns=(
+                    scanned_second.modified_at_ns,
+                    scanned_second.modified_at_ns + 1_000_000_000,
+                ),
+            )
 
             with self.assertRaisesRegex(ValueError, "changed while comparing"):
                 find_exact_duplicates(images)
