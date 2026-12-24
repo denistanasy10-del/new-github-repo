@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "frameflow"
 version = "0.1.0"
-description = "A local-first tool for organizing photo collections."
+description = "A local-first photo library and safe organization toolkit."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
@@ -13,6 +13,7 @@ keywords = ["photos", "photo-management", "duplicates", "organizer", "local-firs
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
+    "Environment :: Web Environment",
     "Intended Audience :: End Users/Desktop",
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
@@ -37,3 +38,6 @@ frameflow = "frameflow.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"frameflow.ui" = ["index.html"]

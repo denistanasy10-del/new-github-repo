@@ -35,8 +35,12 @@ def find_exact_duplicates(
         for image in same_size_images:
             digest = hashlib.sha256()
             with image.path.open("rb") as file:
+                before = os.fstat(file.fileno())
+                _ensure_image_matches(image, before)
                 for chunk in iter(lambda: file.read(chunk_size), b""):
                     digest.update(chunk)
+                after = os.fstat(file.fileno())
+                _ensure_image_matches(image, after)
             groups.setdefault(digest.hexdigest(), []).append(image)
 
     duplicates = [
@@ -49,6 +53,14 @@ def find_exact_duplicates(
 
 def _path_key(image: ImageFile) -> str:
     return str(image.path).casefold()
+
+
+def _ensure_image_matches(image: ImageFile, image_stat: os.stat_result) -> None:
+    if (
+        image_stat.st_size != image.size_bytes
+        or image_stat.st_mtime_ns != image.modified_at_ns
+    ):
+        raise ValueError(f"Image changed while comparing: {image.path}")
 
 
 @dataclass(frozen=True)

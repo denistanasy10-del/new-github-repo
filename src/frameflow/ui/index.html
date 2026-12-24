@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="A local-first desktop design concept for FrameFlow, the thoughtful photo library."
+      content="A private, local-first photo library for browsing, comparing, and organizing your photos."
     />
     <meta name="theme-color" content="#f6f5f2" />
     <link rel="icon" href="data:," />
@@ -606,6 +606,40 @@
         background: #d8d1cb;
       }
 
+      .photo img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .photo-thumbnail {
+        display: grid;
+        position: absolute;
+        inset: 0;
+        place-items: center;
+        color: #706a87;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+      }
+
+      .photo-thumbnail img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .photo.unavailable {
+        display: grid;
+        place-items: center;
+        background: linear-gradient(145deg, #eeecf5, #dcd9e8);
+        color: #706a87;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+      }
+
       .photo::after {
         position: absolute;
         z-index: 1;
@@ -887,14 +921,51 @@
         gap: 8px;
       }
 
+      .library-search {
+        width: 100%;
+        min-height: 40px;
+        margin: 6px 0 12px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+        font-size: 11px;
+      }
+
+      .library-search::placeholder {
+        color: #aaa8b6;
+      }
+
       .file-row {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
-        gap: 18px;
+        grid-template-columns: 38px minmax(0, 1fr) auto;
+        gap: 12px;
         align-items: center;
         padding: 12px 13px;
         border: 1px solid #efeeeb;
         border-radius: 11px;
+      }
+
+      .file-thumb {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        overflow: hidden;
+        place-items: center;
+        border-radius: 8px;
+        background: linear-gradient(145deg, #efecff, #e4e1f0);
+        color: #7066c4;
+        font-size: 8px;
+        font-weight: 720;
+        letter-spacing: 0.3px;
+      }
+
+      .file-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
       }
 
       .file-name {
@@ -909,6 +980,12 @@
       .file-size {
         color: var(--muted);
         font-size: 10px;
+      }
+
+      .file-details {
+        display: grid;
+        min-width: 0;
+        gap: 4px;
       }
 
       .empty-state {
@@ -1200,16 +1277,23 @@
         }
 
         .file-row {
-          grid-template-columns: minmax(0, 1fr) auto;
-          gap: 5px 10px;
+          grid-template-columns: 34px minmax(0, 1fr) auto;
+          gap: 5px 9px;
+          padding: 9px;
+        }
+
+        .file-thumb {
+          width: 34px;
+          height: 34px;
+          grid-row: span 2;
         }
 
         .file-path {
-          grid-column: 1;
+          grid-column: 2;
         }
 
         .file-size {
-          grid-column: 2;
+          grid-column: 3;
           grid-row: 1 / span 2;
         }
       }
@@ -1315,7 +1399,7 @@
         <header class="topbar">
           <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="breadcrumb-current">Overview</strong></div>
           <div class="topbar-right">
-            <span class="local-badge">Design preview</span>
+            <span class="local-badge" id="local-status">Sample data</span>
             <button class="icon-button" type="button" aria-label="Help and information" id="help-button">
               <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                 <circle cx="10" cy="10" r="7.2" stroke="currentColor" stroke-width="1.4" />
@@ -1432,7 +1516,7 @@
                     </svg>
                     <span id="folder-label">A glimpse of the coast</span>
                   </span>
-                  <span><strong id="footer-photo-count">2,486 photos</strong>&nbsp; · &nbsp;Sample collection</span>
+                  <span><strong id="footer-photo-count">2,486 photos</strong>&nbsp; · &nbsp;<span id="collection-state">Sample collection</span></span>
                 </div>
               </section>
 
@@ -1446,7 +1530,7 @@
                         <path d="M10 8v5m-2.5-2.5h5" stroke="currentColor" stroke-linecap="round" stroke-width="1.4" />
                       </svg>
                     </span>
-                    <div class="activity-copy"><strong>Pick a folder to begin</strong><span>Start with a collection on this device.</span></div>
+                    <div class="activity-copy"><strong id="first-step-title">Pick a folder to begin</strong><span id="first-step-description">Start with a collection on this device.</span></div>
                   </div>
                   <div class="activity-item">
                     <span class="activity-symbol green">
@@ -1507,6 +1591,8 @@
               <button class="text-button" type="button" id="library-rescan">Choose another folder</button>
             </div>
             <p id="library-summary">Choose a folder to browse its supported image files.</p>
+            <label class="sr-only" for="library-search">Filter photos by file name or folder</label>
+            <input class="library-search" type="search" id="library-search" placeholder="Search photos and folders" autocomplete="off" />
             <div class="file-list" id="library-files"></div>
           </section>
 
@@ -1516,7 +1602,7 @@
               <button class="text-button" type="button" id="find-duplicates">Find duplicates</button>
             </div>
             <p>Only byte-for-byte matches are grouped. Similar-looking photos are not considered duplicates.</p>
-            <div id="duplicate-results" class="empty-state"><strong>Nothing has been scanned yet</strong>Choose a folder first, then compare files locally using SHA-256.</div>
+            <div id="duplicate-results" class="empty-state"><strong>Nothing has been scanned yet</strong>Choose a folder first, then compare same-size files locally, byte for byte.</div>
           </section>
 
           <section class="panel view-panel" id="organize-view" data-panel="organize" hidden>
@@ -1542,8 +1628,11 @@
         const input = document.querySelector("#folder-input");
         const notice = document.querySelector("#notice");
         const filesByPath = new Map();
+        const previewUrls = new Map();
         let noticeTimer;
         let duplicateGroups = [];
+        let libraryFiles = [];
+        let scanGeneration = 0;
 
         const formatBytes = (bytes) => {
           if (bytes < 1000) return `${bytes} B`;
@@ -1574,10 +1663,124 @@
           document.querySelector(selector).innerHTML = `${value} <small>${unit}</small>`;
         };
 
-        const renderLibrary = () => {
-          const files = supportedFiles().sort((a, b) =>
-            a.webkitRelativePath.localeCompare(b.webkitRelativePath, undefined, { sensitivity: "base" }),
+        const releasePreviewUrls = () => {
+          for (const url of previewUrls.values()) URL.revokeObjectURL(url);
+          previewUrls.clear();
+        };
+
+        const makeThumbnail = (file, className) => {
+          const thumbnail = document.createElement("span");
+          thumbnail.className = className;
+          const extension = file.name.split(".").pop()?.toUpperCase() || "FILE";
+          if (file.type.startsWith("image/")) {
+            const image = document.createElement("img");
+            let url = previewUrls.get(file);
+            if (!url) {
+              url = URL.createObjectURL(file);
+              previewUrls.set(file, url);
+            }
+            image.alt = "";
+            image.src = url;
+            image.addEventListener("error", () => {
+              URL.revokeObjectURL(url);
+              previewUrls.delete(file);
+              image.remove();
+              thumbnail.textContent = extension;
+            }, { once: true });
+            thumbnail.append(image);
+          } else {
+            thumbnail.textContent = extension;
+          }
+          return thumbnail;
+        };
+
+        const renderMosaic = (files) => {
+          const mosaic = document.querySelector(".photo-mosaic");
+          mosaic.replaceChildren();
+          const examples = files.slice(0, 5);
+          if (examples.length === 0) {
+            mosaic.hidden = true;
+            return;
+          }
+          mosaic.hidden = false;
+          for (const file of examples) {
+            const tile = document.createElement("div");
+            tile.className = "photo";
+            const thumbnail = makeThumbnail(file, "photo-thumbnail");
+            const image = thumbnail.querySelector("img");
+            if (image) {
+              image.alt = file.name;
+            } else {
+              tile.classList.add("unavailable");
+            }
+            tile.append(thumbnail);
+            const label = document.createElement("span");
+            label.className = "photo-label";
+            label.textContent = file.name;
+            tile.append(label);
+            mosaic.append(tile);
+          }
+        };
+
+        const renderLibrary = (filter = "") => {
+          const files = libraryFiles.filter((file) => {
+            const name = (file.webkitRelativePath || file.name).toLocaleLowerCase();
+            return name.includes(filter.trim().toLocaleLowerCase());
+          }).sort((a, b) =>
+            (a.webkitRelativePath || a.name).localeCompare(
+              b.webkitRelativePath || b.name,
+              undefined,
+              { sensitivity: "base" },
+            ),
           );
+          const rows = document.querySelector("#library-files");
+          rows.replaceChildren();
+
+          if (files.length === 0) {
+            const empty = document.createElement("div");
+            empty.className = "empty-state";
+            const title = document.createElement("strong");
+            title.textContent = libraryFiles.length === 0 ? "No supported photos found" : "No matching photos";
+            const message = document.createElement("span");
+            message.textContent = libraryFiles.length === 0
+              ? "Try a folder containing JPEG, PNG, TIFF, WebP, HEIC, or common RAW files."
+              : "Try another file name or folder.";
+            empty.append(title, message);
+            rows.append(empty);
+            return;
+          }
+
+          for (const file of files.slice(0, 80)) {
+            const row = document.createElement("div");
+            row.className = "file-row";
+            row.append(makeThumbnail(file, "file-thumb"));
+            const details = document.createElement("div");
+            details.className = "file-details";
+            const name = document.createElement("span");
+            name.className = "file-name";
+            name.textContent = file.name;
+            name.title = file.name;
+            const path = document.createElement("span");
+            path.className = "file-path";
+            path.textContent = (file.webkitRelativePath || "").split("/").slice(1, -1).join("/") || "Library root";
+            const sizeLabel = document.createElement("span");
+            sizeLabel.className = "file-size";
+            sizeLabel.textContent = formatBytes(file.size);
+            details.append(name, path);
+            row.append(details, sizeLabel);
+            rows.append(row);
+          }
+
+          if (files.length > 80) {
+            const note = document.createElement("p");
+            note.className = "file-path";
+            note.textContent = `Showing the first 80 of ${files.length.toLocaleString()} images.`;
+            rows.append(note);
+          }
+        };
+
+        const updateStats = () => {
+          const files = supportedFiles();
           const total = files.reduce((sum, file) => sum + file.size, 0);
           const size = total < 1_000_000_000
             ? (total / 1_000_000).toFixed(1)
@@ -1592,40 +1795,24 @@
             `${files.length.toLocaleString()} ${files.length === 1 ? "photo" : "photos"}`;
           document.querySelector("#library-summary").textContent =
             `${files.length.toLocaleString()} supported ${files.length === 1 ? "image" : "images"} · ${formatBytes(total)} total`;
-          const rows = document.querySelector("#library-files");
-          rows.replaceChildren();
+        };
 
-          if (files.length === 0) {
-            const empty = document.createElement("div");
-            empty.className = "empty-state";
-            empty.innerHTML = "<strong>No supported photos found</strong>Try a folder containing JPEG, PNG, TIFF, WebP, HEIC, or common RAW files.";
-            rows.append(empty);
-            return;
+        const compareFiles = async (first, second) => {
+          if (first.size !== second.size) return false;
+          const chunkSize = 1024 * 1024;
+          for (let offset = 0; offset < first.size; offset += chunkSize) {
+            const end = Math.min(offset + chunkSize, first.size);
+            const [left, right] = await Promise.all([
+              first.slice(offset, end).arrayBuffer(),
+              second.slice(offset, end).arrayBuffer(),
+            ]);
+            const leftBytes = new Uint8Array(left);
+            const rightBytes = new Uint8Array(right);
+            for (let index = 0; index < leftBytes.length; index += 1) {
+              if (leftBytes[index] !== rightBytes[index]) return false;
+            }
           }
-
-          for (const file of files.slice(0, 80)) {
-            const row = document.createElement("div");
-            row.className = "file-row";
-            const name = document.createElement("span");
-            name.className = "file-name";
-            name.textContent = file.name;
-            name.title = file.name;
-            const path = document.createElement("span");
-            path.className = "file-path";
-            path.textContent = file.webkitRelativePath.split("/").slice(1, -1).join("/") || "Library root";
-            const sizeLabel = document.createElement("span");
-            sizeLabel.className = "file-size";
-            sizeLabel.textContent = formatBytes(file.size);
-            row.append(name, path, sizeLabel);
-            rows.append(row);
-          }
-
-          if (files.length > 80) {
-            const note = document.createElement("p");
-            note.className = "file-path";
-            note.textContent = `Showing the first 80 of ${files.length.toLocaleString()} images.`;
-            rows.append(note);
-          }
+          return true;
         };
 
         const openView = (view) => {
@@ -1660,23 +1847,44 @@
           button.addEventListener("click", () => input.click());
         });
 
+        document.querySelector("#library-search").addEventListener("input", (event) => {
+          renderLibrary(event.currentTarget.value);
+        });
+
         input.addEventListener("change", () => {
+          releasePreviewUrls();
+          scanGeneration += 1;
           filesByPath.clear();
           for (const file of input.files || []) filesByPath.set(file.webkitRelativePath || file.name, file);
+          libraryFiles = supportedFiles();
           duplicateGroups = [];
           const firstFile = input.files?.[0];
           const folderName = firstFile?.webkitRelativePath.split("/")[0] || "Selected folder";
           document.querySelector("#library-label").textContent = folderName;
           document.querySelector("#folder-label").textContent = folderName;
+          document.querySelector("#local-status").textContent = "On this device";
           document.querySelector("#collection-title").textContent = `Inside ${folderName}`;
+          document.querySelector("#collection-state").textContent = "Selected folder";
           document.querySelector("#sample-badge").hidden = true;
+          document.querySelector("#first-step-title").textContent = "Folder scanned";
+          document.querySelector("#first-step-description").textContent =
+            `${libraryFiles.length.toLocaleString()} supported images are ready to explore.`;
           document.querySelector("#workflow-title").textContent = "Your folder is in focus.";
           document.querySelector(".workflow-copy > p").textContent = "Folder selected";
           document.querySelector(".workflow-copy > span").textContent =
             "Your files stay on this device. Choose duplicates or preview a tidy date-based layout.";
+          document.querySelector("#library-search").value = "";
+          document.querySelector("#duplicate-results").textContent =
+            "Choose a folder first, then compare same-size files locally, byte for byte.";
+          document.querySelector("#duplicate-results").className = "empty-state";
+          document.querySelector("#organize-results").innerHTML =
+            "<strong>Your originals stay untouched</strong>Choose a folder to preview the date folders your photos could be copied into.";
+          document.querySelector("#organize-results").className = "empty-state";
+          renderMosaic(libraryFiles);
           renderLibrary();
+          updateStats();
           openView("overview");
-          showNotice(`${supportedFiles().length.toLocaleString()} supported images found in ${folderName}.`);
+          showNotice(`${libraryFiles.length.toLocaleString()} supported images found in ${folderName}.`);
         });
 
         document.querySelector("#find-duplicates").addEventListener("click", async (event) => {
@@ -1686,50 +1894,70 @@
             return;
           }
           const button = event.currentTarget;
+          const generation = scanGeneration;
           button.disabled = true;
           button.textContent = "Comparing locally…";
           const results = document.querySelector("#duplicate-results");
           results.className = "empty-state";
-          results.textContent = "Comparing same-size files with SHA-256. Everything stays on this device.";
+          results.textContent = `Comparing ${files.length.toLocaleString()} files byte for byte. Everything stays on this device.`;
           try {
-            if (!crypto.subtle) throw new Error("Secure-context cryptography is unavailable.");
             const bySize = new Map();
             for (const file of files) {
               const group = bySize.get(file.size) || [];
               group.push(file);
               bySize.set(file.size, group);
             }
-            const byHash = new Map();
+            const groups = [];
+            let comparisons = 0;
             for (const group of bySize.values()) {
               if (group.length < 2) continue;
+              const matches = [];
               for (const file of group) {
-                const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
-                const hash = [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-                const matches = byHash.get(hash) || [];
-                matches.push(file);
-                byHash.set(hash, matches);
+                let duplicate = false;
+                for (const candidate of matches) {
+                  const equal = await compareFiles(candidate[0], file);
+                  comparisons += 1;
+                  results.textContent =
+                    `Compared ${comparisons.toLocaleString()} same-size file ` +
+                    `pair${comparisons === 1 ? "" : "s"} byte for byte. Your files stay on this device.`;
+                  if (equal) {
+                    candidate.push(file);
+                    duplicate = true;
+                    break;
+                  }
+                  if (generation !== scanGeneration) return;
+                }
+                if (!duplicate) matches.push([file]);
+                await new Promise((resolve) => window.setTimeout(resolve, 0));
               }
+              groups.push(...matches.filter((candidate) => candidate.length > 1));
             }
-            duplicateGroups = [...byHash.values()].filter((group) => group.length > 1);
-            document.querySelector("#duplicate-count").textContent = duplicateGroups.length.toString();
-            setStat("#stat-duplicates", duplicateGroups.length, "groups");
+            if (generation !== scanGeneration) return;
+            duplicateGroups = groups;
+            updateStats();
             results.className = "file-list";
             results.replaceChildren();
             if (duplicateGroups.length === 0) {
               results.className = "empty-state";
-              results.innerHTML = "<strong>No exact duplicates found</strong>Your selected folder has no byte-for-byte copies.";
+              const title = document.createElement("strong");
+              title.textContent = "No exact duplicates found";
+              results.append(title, document.createTextNode("Your selected folder has no byte-for-byte copies."));
             } else {
               duplicateGroups.forEach((group, index) => {
                 const heading = document.createElement("div");
                 heading.className = "file-row";
+                const icon = document.createElement("span");
+                icon.className = "file-thumb";
+                icon.textContent = "MATCH";
                 const title = document.createElement("strong");
                 title.className = "file-name";
                 title.textContent = `Duplicate group ${index + 1} · ${group.length} files`;
-                heading.append(title);
+                heading.append(icon, title);
                 results.append(heading);
                 group.forEach((file) => {
                   const row = document.createElement("div");
                   row.className = "file-row";
+                  row.append(makeThumbnail(file, "file-thumb"));
                   const name = document.createElement("span");
                   name.className = "file-name";
                   name.textContent = file.webkitRelativePath || file.name;
@@ -1743,9 +1971,10 @@
             }
             showNotice(`${duplicateGroups.length} exact duplicate group${duplicateGroups.length === 1 ? "" : "s"} found.`);
           } catch (error) {
+            if (generation !== scanGeneration) return;
             results.className = "empty-state";
             results.textContent = error.message || "Duplicate comparison failed.";
-            showNotice("Could not compare files. Try opening the design from a local web server.");
+            showNotice("Could not compare files. Try scanning the folder again.");
           } finally {
             button.disabled = false;
             button.textContent = "Find duplicates";
@@ -1761,24 +1990,47 @@
           }
           const groups = new Map();
           for (const file of files) {
-            const day = new Date(file.lastModified).toLocaleDateString("en-CA");
-            groups.set(day, (groups.get(day) || 0) + 1);
+            const modified = new Date(file.lastModified);
+            const day = [
+              modified.getFullYear(),
+              String(modified.getMonth() + 1).padStart(2, "0"),
+              String(modified.getDate()).padStart(2, "0"),
+            ].join("-");
+            const dayFiles = groups.get(day) || [];
+            dayFiles.push(file);
+            groups.set(day, dayFiles);
           }
           results.className = "file-list";
           results.replaceChildren();
-          [...groups].sort(([a], [b]) => a.localeCompare(b)).forEach(([day, count]) => {
-            const row = document.createElement("div");
-            row.className = "file-row";
-            const destination = document.createElement("span");
-            destination.className = "file-name";
-            destination.textContent = `${day}/`;
-            const detail = document.createElement("span");
-            detail.className = "file-size";
-            detail.textContent = `${count} ${count === 1 ? "photo" : "photos"}`;
-            row.append(destination, detail);
-            results.append(row);
+          let plannedFiles = 0;
+          [...groups].sort(([a], [b]) => a.localeCompare(b)).forEach(([day, dayFiles]) => {
+            const reserved = new Set();
+            for (const file of dayFiles) {
+              const extensionIndex = file.name.lastIndexOf(".");
+              const stem = extensionIndex > 0 ? file.name.slice(0, extensionIndex) : file.name;
+              const extension = extensionIndex > 0 ? file.name.slice(extensionIndex) : "";
+              let name = file.name;
+              let counter = 2;
+              while (reserved.has(name.toLocaleLowerCase())) {
+                name = `${stem} (${counter})${extension}`;
+                counter += 1;
+              }
+              reserved.add(name.toLocaleLowerCase());
+              const row = document.createElement("div");
+              row.className = "file-row";
+              row.append(makeThumbnail(file, "file-thumb"));
+              const destination = document.createElement("span");
+              destination.className = "file-name";
+              destination.textContent = `${day}/${name}`;
+              const detail = document.createElement("span");
+              detail.className = "file-size";
+              detail.textContent = formatBytes(file.size);
+              row.append(destination, detail);
+              results.append(row);
+              plannedFiles += 1;
+            }
           });
-          showNotice(`Preview ready: ${groups.size} date folders. No files were changed.`);
+          showNotice(`Preview ready: ${plannedFiles.toLocaleString()} files in ${groups.size} date folders. Nothing was changed.`);
         });
 
         document.querySelector("#help-button").addEventListener("click", () => {
@@ -1790,6 +2042,7 @@
         document.querySelector("#folder-input").addEventListener("change", () => {
           if (input.files?.length === 0) showNotice("No supported images were selected.");
         });
+        window.addEventListener("pagehide", releasePreviewUrls);
       })();
     </script>
   </body>
