@@ -239,6 +239,75 @@
         line-height: 1.6;
       }
 
+      .format-options {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+        gap: 9px;
+        margin: 16px 0;
+      }
+
+      .format-option {
+        display: flex;
+        min-height: 48px;
+        align-items: center;
+        gap: 9px;
+        padding: 9px 11px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #fff;
+        cursor: pointer;
+        transition: border-color 150ms ease, background 150ms ease;
+      }
+
+      .format-option:has(input:checked) {
+        border-color: #a99fff;
+        background: #f8f6ff;
+      }
+
+      .format-option input {
+        accent-color: var(--purple);
+      }
+
+      .format-option span {
+        color: #79778a;
+        font-size: 10px;
+      }
+
+      .format-option strong {
+        display: block;
+        margin-bottom: 3px;
+        color: #333247;
+        font-size: 11px;
+      }
+
+      .convert-controls {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 14px 0;
+      }
+
+      .quality-control {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .quality-control input {
+        width: 115px;
+        accent-color: var(--purple);
+      }
+
+      .conversion-status {
+        min-height: 18px;
+        margin: 10px 0;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
       .profile {
         display: flex;
         align-items: center;
@@ -1375,6 +1444,14 @@
             </svg>
             Organize
           </button>
+          <button class="nav-button" type="button" data-view="convert">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="M4 4h12v12H4z" stroke="currentColor" stroke-width="1.4" />
+              <path d="M7 7h6v6H7z" stroke="currentColor" stroke-width="1.3" />
+              <path d="M2 10h2m12 0h2M10 2v2m0 12v2" stroke="currentColor" stroke-linecap="round" stroke-width="1.3" />
+            </svg>
+            Convert
+          </button>
         </nav>
 
         <div class="sidebar-bottom">
@@ -1613,6 +1690,30 @@
             <p>Preview a date-based layout before copying. Originals are never moved or deleted.</p>
             <div id="organize-results" class="empty-state"><strong>Your originals stay untouched</strong>Choose a folder to preview the date folders your photos could be copied into.</div>
           </section>
+
+          <section class="panel view-panel" id="convert-view" data-panel="convert" hidden>
+            <div class="panel-heading">
+              <h2>Convert your photos</h2>
+              <span class="sample-badge" id="codec-count">Loading codecs…</span>
+            </div>
+            <p id="conversion-description">Choose one or more output formats. Converted copies download together; your originals stay untouched.</p>
+            <div class="format-options" id="format-options" aria-label="Available output formats"></div>
+            <div class="convert-controls">
+              <label class="quality-control" id="quality-control">
+                Quality
+                <input type="range" id="conversion-quality" min="1" max="100" value="88" />
+                <output id="quality-value" for="conversion-quality">88</output>
+              </label>
+              <button class="primary-button" id="convert-button" type="button" disabled>
+                Convert selected photos
+              </button>
+            </div>
+            <p class="conversion-status" id="conversion-status" role="status" aria-live="polite"></p>
+            <div class="empty-state" id="conversion-results">
+              <strong>One batch. Many formats.</strong>
+              Choose a folder and output formats to download a ZIP of converted copies.
+            </div>
+          </section>
         </div>
       </main>
     </div>
@@ -1621,7 +1722,7 @@
     <div class="notice" id="notice" role="status" aria-live="polite"></div>
     <script>
       (() => {
-        const supported = new Set([
+        let supported = new Set([
           "jpg", "jpeg", "png", "gif", "bmp", "tif", "tiff", "webp", "heic",
           "arw", "cr2", "cr3", "dng", "nef", "orf", "pef", "raf", "rw2", "srw",
         ]);
@@ -1633,6 +1734,7 @@
         let duplicateGroups = [];
         let libraryFiles = [];
         let scanGeneration = 0;
+        let outputFormats = [];
 
         const formatBytes = (bytes) => {
           if (bytes < 1000) return `${bytes} B`;
@@ -1828,6 +1930,7 @@
             library: ["Photo library", "YOUR COLLECTION", "Every photo, in one place.", "Browse the supported images found in your selected folder."],
             duplicates: ["Duplicates", "ONLY THE EXACT MATCHES", "Keep the one that matters.", "Compare exact copies without changing a single original."],
             organize: ["Organize", "A PLAN BEFORE ACTION", "A plan before a move.", "Preview a simple date-based folder layout before copying."],
+            convert: ["Convert", "THE FORMATS YOU NEED", "More formats.<br />One easy batch.", "Convert locally with the codecs available on this device."],
           }[view];
           document.querySelector("#breadcrumb-current").textContent = labels[0];
           document.querySelector("#hero-eyebrow").textContent = labels[1];
@@ -1835,6 +1938,7 @@
           document.querySelector("#page-description").textContent = labels[3];
           document.querySelector(".hero").hidden = false;
           document.querySelector(".clarity-strip").hidden = view !== "overview";
+          if (view === "convert") updateConvertButton();
         };
 
         document.querySelectorAll(".nav-button").forEach((button) => {
@@ -1880,6 +1984,10 @@
           document.querySelector("#organize-results").innerHTML =
             "<strong>Your originals stay untouched</strong>Choose a folder to preview the date folders your photos could be copied into.";
           document.querySelector("#organize-results").className = "empty-state";
+          document.querySelector("#conversion-results").className = "empty-state";
+          document.querySelector("#conversion-results").innerHTML =
+            "<strong>Ready to convert</strong>Choose available output formats to download converted copies. Originals remain untouched.";
+          document.querySelector("#conversion-status").textContent = "";
           renderMosaic(libraryFiles);
           renderLibrary();
           updateStats();
@@ -2033,6 +2141,109 @@
           showNotice(`Preview ready: ${plannedFiles.toLocaleString()} files in ${groups.size} date folders. Nothing was changed.`);
         });
 
+        const updateConvertButton = () => {
+          const selectedFormats = document.querySelectorAll("#format-options input:checked").length;
+          const button = document.querySelector("#convert-button");
+          button.disabled = libraryFiles.length === 0 || selectedFormats === 0 || outputFormats.length === 0;
+        };
+
+        const loadOutputFormats = async () => {
+          const status = document.querySelector("#conversion-status");
+          const container = document.querySelector("#format-options");
+          try {
+            const response = await fetch("/api/formats");
+            if (!response.ok) throw new Error(`Codec discovery failed (${response.status}).`);
+            const capabilities = await response.json();
+            outputFormats = capabilities.output_formats;
+            supported = new Set(capabilities.input_extensions);
+            container.replaceChildren();
+            for (const format of outputFormats) {
+              const label = document.createElement("label");
+              label.className = "format-option";
+              const checkbox = document.createElement("input");
+              checkbox.type = "checkbox";
+              checkbox.name = "output-format";
+              checkbox.value = format.name;
+              checkbox.addEventListener("change", updateConvertButton);
+              const detail = document.createElement("span");
+              const title = document.createElement("strong");
+              title.textContent = format.name;
+              detail.append(title, `.${format.extension}`);
+              label.append(checkbox, detail);
+              container.append(label);
+            }
+            document.querySelector("#codec-count").textContent =
+              `${outputFormats.length} encoders available`;
+            document.querySelector("#conversion-description").textContent =
+              `Choose up to 8 of the ${outputFormats.length} output formats available in this install. Conversion stays local; copies download together.`;
+            status.textContent = "RAW camera files need a dedicated RAW decoder and may not convert in this build.";
+            updateConvertButton();
+          } catch (error) {
+            status.textContent = error.message || "Could not load available image codecs.";
+            document.querySelector("#codec-count").textContent = "Codec status unavailable";
+          }
+        };
+
+        document.querySelector("#conversion-quality").addEventListener("input", (event) => {
+          document.querySelector("#quality-value").value = event.currentTarget.value;
+        });
+
+        document.querySelector("#convert-button").addEventListener("click", async (event) => {
+          const photos = libraryFiles;
+          const formats = [...document.querySelectorAll("#format-options input:checked")]
+            .map((checkbox) => checkbox.value);
+          const totalBytes = photos.reduce((total, file) => total + file.size, 0);
+          const status = document.querySelector("#conversion-status");
+          const button = event.currentTarget;
+          if (photos.length === 0 || formats.length === 0) {
+            status.textContent = "Choose a photo folder and at least one output format.";
+            return;
+          }
+          if (photos.length > 100) {
+            status.textContent = "A batch can include up to 100 images. Select a smaller folder.";
+            return;
+          }
+          if (totalBytes > 64 * 1024 * 1024) {
+            status.textContent = "The selected images exceed the 64 MB batch limit. Select a smaller folder.";
+            return;
+          }
+          const form = new FormData();
+          for (const photo of photos) {
+            form.append("photo", photo, photo.webkitRelativePath || photo.name);
+          }
+          for (const format of formats) form.append("format", format);
+          form.append("quality", document.querySelector("#conversion-quality").value);
+          button.disabled = true;
+          button.textContent = "Converting locally…";
+          status.textContent =
+            `Preparing ${photos.length.toLocaleString()} images in ${formats.join(", ")}.`;
+          try {
+            const response = await fetch("/api/convert", { method: "POST", body: form });
+            if (!response.ok) {
+              const problem = await response.json().catch(() => ({}));
+              throw new Error(problem.error || `Conversion failed (${response.status}).`);
+            }
+            const archive = await response.blob();
+            const url = URL.createObjectURL(archive);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "frameflow-converted.zip";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+            status.textContent =
+              `Converted ${photos.length.toLocaleString()} images to ${formats.join(", ")}. Download started.`;
+            document.querySelector("#conversion-results").innerHTML =
+              "<strong>Your originals are untouched.</strong> The ZIP includes a conversion report listing successful and unsupported images.";
+          } catch (error) {
+            status.textContent = error.message || "Conversion failed. Try a smaller batch.";
+          } finally {
+            button.textContent = "Convert selected photos";
+            updateConvertButton();
+          }
+        });
+
         document.querySelector("#help-button").addEventListener("click", () => {
           showNotice("FrameFlow scans locally. It never uploads, moves, or deletes your originals.");
         });
@@ -2043,6 +2254,7 @@
           if (input.files?.length === 0) showNotice("No supported images were selected.");
         });
         window.addEventListener("pagehide", releasePreviewUrls);
+        loadOutputFormats();
       })();
     </script>
   </body>

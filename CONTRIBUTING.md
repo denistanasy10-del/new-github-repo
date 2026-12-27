@@ -10,7 +10,7 @@ Thanks for helping make FrameFlow useful, safe, and easy to understand.
 
 ## Set up locally
 
-FrameFlow supports Python 3.11 and newer and has no runtime dependencies.
+FrameFlow supports Python 3.11 and newer. Pillow powers image decoding and conversion.
 
 ```bash
 git clone https://github.com/denistanasy10-del/new-github-repo.git
