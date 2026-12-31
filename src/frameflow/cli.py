@@ -9,6 +9,11 @@ from frameflow.analysis import (
     find_exact_duplicates,
     plan_organization,
 )
+from frameflow.converter import (
+    apply_conversion_plan,
+    available_output_formats,
+    plan_conversion,
+)
 from frameflow.scanner import scan_folder
 from frameflow.webapp import main as run_app
 
@@ -60,6 +65,30 @@ def main() -> None:
         help="Print the local URL without opening a browser",
     )
 
+    convert_parser = commands.add_parser(
+        "convert", help="Preview or batch-convert photos to another image format"
+    )
+    convert_parser.add_argument("folder", type=Path, help="Source photo folder")
+    convert_parser.add_argument("destination", type=Path, help="Converted file destination")
+    convert_parser.add_argument(
+        "--format",
+        action="append",
+        required=True,
+        choices=[item["name"] for item in available_output_formats()],
+        help="Output format (repeat to convert into multiple formats)",
+    )
+    convert_parser.add_argument(
+        "--quality",
+        type=int,
+        default=88,
+        help="Quality for lossy formats from 1 to 100 (default: 88)",
+    )
+    convert_parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Write converted copies (default is preview only)",
+    )
+
     args = parser.parse_args()
     try:
         if args.command == "scan":
@@ -71,6 +100,14 @@ def main() -> None:
             if args.no_browser:
                 app_args.append("--no-browser")
             run_app(app_args)
+        elif args.command == "convert":
+            _convert(
+                args.folder,
+                args.destination,
+                args.format,
+                args.quality,
+                args.apply,
+            )
         else:
             _organize(args.folder, args.destination, args.apply)
     except (OSError, ValueError) as error:
@@ -118,6 +155,34 @@ def _organize(folder: Path, destination: Path, apply: bool) -> None:
         return
     copied = copy_organization(plan)
     print(f"Copied {len(copied)} file(s). Originals were kept.")
+
+
+def _convert(
+    folder: Path,
+    destination: Path,
+    formats: list[str],
+    quality: int,
+    apply: bool,
+) -> None:
+    if not 1 <= quality <= 100:
+        raise ValueError("Quality must be between 1 and 100.")
+    plan = plan_conversion(folder, destination, formats)
+    if not plan:
+        print("No supported image files found.")
+        return
+    for item in plan:
+        print(
+            f"{item.source.relative_to(Path(folder).expanduser().resolve())}"
+            f"  ->  {item.destination}  [{item.output_format}]"
+        )
+    if not apply:
+        print(
+            f"Preview only: {len(plan)} conversion(s). "
+            "Run again with --apply to write copies; originals will be kept."
+        )
+        return
+    converted = apply_conversion_plan(plan, quality)
+    print(f"Converted {len(converted)} file(s). Originals were kept.")
 
 
 def _format_size(size_bytes: int) -> str:

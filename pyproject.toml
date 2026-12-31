@@ -4,12 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "frameflow"
-version = "0.1.0"
-description = "A local-first photo library and safe organization toolkit."
+version = "0.2.0"
+description = "A local-first photo library, safe organizer, and image converter."
 readme = "README.md"
 requires-python = ">=3.11"
 license = {file = "LICENSE"}
 keywords = ["photos", "photo-management", "duplicates", "organizer", "local-first"]
+dependencies = ["Pillow>=11,<14"]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",

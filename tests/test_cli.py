@@ -5,6 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from PIL import Image
+
 from frameflow.cli import main
 
 
@@ -72,7 +74,63 @@ class CliTests(unittest.TestCase):
             main()
 
         self.assertEqual(result.exception.code, 0)
-        self.assertIn("frameflow 0.1.0", output.getvalue())
+        self.assertIn("frameflow 0.2.0", output.getvalue())
+
+    def test_convert_previews_then_writes_a_converted_copy(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            source = root / "photos"
+            destination = root / "converted"
+            source.mkdir()
+            photo = source / "photo.png"
+            image = Image.new("RGB", (2, 2), "red")
+            buffer = io.BytesIO()
+            image.save(buffer, format="PNG")
+            image.close()
+            photo.write_bytes(buffer.getvalue())
+
+            preview = io.StringIO()
+            with (
+                patch(
+                    "sys.argv",
+                    [
+                        "frameflow",
+                        "convert",
+                        str(source),
+                        str(destination),
+                        "--format",
+                        "JPEG",
+                    ],
+                ),
+                contextlib.redirect_stdout(preview),
+            ):
+                main()
+
+            self.assertIn("Preview only: 1 conversion(s).", preview.getvalue())
+            self.assertFalse(destination.exists())
+
+            output = io.StringIO()
+            with (
+                patch(
+                    "sys.argv",
+                    [
+                        "frameflow",
+                        "convert",
+                        str(source),
+                        str(destination),
+                        "--format",
+                        "JPEG",
+                        "--apply",
+                    ],
+                ),
+                contextlib.redirect_stdout(output),
+            ):
+                main()
+
+            self.assertTrue(photo.exists())
+            self.assertIn("Converted 1 file(s).", output.getvalue())
+            with Image.open(destination / "photo.jpg") as converted:
+                self.assertEqual(converted.format, "JPEG")
 
 
 if __name__ == "__main__":

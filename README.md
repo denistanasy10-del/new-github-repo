@@ -6,30 +6,31 @@
 
 **Spend less time sorting. Spend more time creating.**
 
-An elegant, local-first photo library and organization toolkit.
+Your private photo library, batch image converter, and safe organizer — all on your device.
 
 [![Tests](https://github.com/denistanasy10-del/new-github-repo/actions/workflows/tests.yml/badge.svg)](https://github.com/denistanasy10-del/new-github-repo/actions/workflows/tests.yml)
+[![GitHub stars](https://img.shields.io/github/stars/denistanasy10-del/new-github-repo?style=flat)](https://github.com/denistanasy10-del/new-github-repo/stargazers)
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f.svg)](LICENSE)
 
 <br />
 
-[Launch the app](#launch-the-app) · [Get started](#get-started) · [Commands](#commands) · [Safety](#safety-by-design) · [Development](#development)
+[Launch the app](#launch-the-app) · [Convert images](#convert-a-batch-of-images) · [Get started](#get-started) · [Safety](#safety-by-design)
 
 </div>
 
-FrameFlow gives your photo folders a calm, private workspace. Browse and search a local photo library in your browser, compare exact duplicates, preview a date-based plan, or use the CLI to safely copy files into folders. Your photos stay on your device.
+FrameFlow brings photo browsing, format conversion, duplicate detection, and safe organization into one fast, private workspace. Choose the formats your installation can actually encode, convert a folder in one batch, and download every result together. Your photos stay on your device.
 
 > **Local-first · no cloud account**
-> The browser library scans a folder you explicitly select and keeps it in memory only. It does not create an account, catalog, upload, move, or delete photos.
+> The browser library scans a folder you explicitly select and keeps it in memory only. Conversion runs on a loopback-only local server; originals are never overwritten, uploaded, moved, or deleted.
 
 ## At a glance
 
-| Browse | Compare | Organize |
+| Browse | Convert | Protect |
 |:--|:--|:--|
-| Preview supported images and search file names in a selected folder. | Find exact duplicates without loading entire files into memory. | Preview a date-based layout in the app; explicitly copy with the CLI. |
+| Preview and search supported photos in your selected folder. | Batch-convert into every encoder available in your Pillow installation. | Detect exact duplicates and preview safe organization. |
 
-No cloud account. No runtime dependencies. No changes to originals by default.
+No cloud account. Local processing. Originals stay untouched by default.
 
 ## Get started
 
@@ -74,6 +75,28 @@ frameflow app --no-browser
 ```
 
 The app can preview an organization plan but does not copy or alter files. To perform a copy, use the CLI command below.
+
+### Convert a batch of images
+
+In the app, choose a photo folder, open **Convert**, select one or more available output formats, and start the conversion. Results download together in a ZIP archive with a report for files that could not be decoded.
+
+The CLI offers the same conversion engines with a preview-first workflow:
+
+```bash
+# See the conversion plan; no files are written
+frameflow convert ~/Pictures ~/Pictures-converted --format WEBP --format AVIF
+
+# Create converted copies after reviewing the plan
+frameflow convert ~/Pictures ~/Pictures-converted --format WEBP --format AVIF --quality 88 --apply
+```
+
+`frameflow convert --help` lists the encoders available in your current installation. Quality is configurable for lossy JPEG, WebP, and AVIF output. Conversion keeps source files unchanged and never overwrites existing destinations.
+
+#### Codec support, honestly
+
+FrameFlow discovers encoder plugins available in its installed Pillow build. Common outputs include AVIF, BMP, GIF, JPEG, JPEG 2000, PNG, QOI, TIFF, WebP, TGA, PCX, and PPM; the exact list depends on your Python wheel and platform codecs. Inputs are validated by Pillow when converted; RAW camera formats and some HEIC variants need additional decoders and may be reported as unsupported. No application can promise every proprietary or future codec.
+
+Animated images are converted from their first frame. Transparent pixels become white for formats that cannot store alpha; formats that support alpha preserve it. Images larger than 100 megapixels, individual inputs over 64 MB, and individual outputs over 128 MB are rejected to keep local processing bounded.
 
 ### Your first scan
 
@@ -125,17 +148,17 @@ frameflow --version
 
 ## Supported extensions
 
-JPEG, PNG, GIF, BMP, TIFF, WebP, HEIC, and common RAW extensions: ARW, CR2, CR3, DNG, NEF, ORF, PEF, RAF, RW2, and SRW.
+JPEG, PNG, GIF, BMP, TIFF, WebP, HEIC, JPEG 2000, QOI, TGA, PCX, PPM, ICO, and common RAW extensions: ARW, CR2, CR3, DNG, NEF, ORF, PEF, RAF, RW2, and SRW.
 
-FrameFlow identifies files by extension. The browser can preview formats supported by your browser; some camera RAW and HEIC files may appear as file-type tiles instead. Modification dates are used for organization; EXIF capture dates are not read.
+FrameFlow identifies candidates by extension, then Pillow validates and decodes file contents during conversion. Browser previews depend on the browser. Camera RAW and HEIC files may appear in the library but require an installed decoder to convert. Modification dates are used for organization; EXIF capture dates are not read.
 
 ## Safety by design
 
 | Default | Guarantee |
 |:--|:--|
-| **Local-only** | Photos are not uploaded. The browser app serves its bundled page from a loopback-only local server. |
-| **Read-only scan** | Scanning and duplicate detection never change your library. |
-| **Preview first** | The app shows a plan only; `--apply` is required in the CLI to copy. |
+| **Local-only** | Photos are not sent to an external service. The browser app and conversion endpoint bind to loopback only. |
+| **Read-only scan** | Scanning, conversion, and duplicate detection never change your library. |
+| **Preview first** | Organization and CLI conversion show a plan first; `--apply` is required to write converted files. |
 | **Keep originals** | Files are copied, never moved or deleted. |
 | **No silent overwrite** | Name collisions get a numbered suffix; existing files are left untouched. |
 | **Change-aware** | A source file that changes after preview is rejected during copying. |
@@ -164,6 +187,8 @@ The app and CLI intentionally focus on safe discovery and organization. Potentia
 - Similarity detection for near-duplicate images
 
 These are ideas, not promises or currently available features. Suggestions and focused contributions are welcome via [GitHub Issues](https://github.com/denistanasy10-del/new-github-repo/issues).
+
+If FrameFlow is useful to you, a GitHub star helps other photo-library users discover it. Bug reports and focused contributions are welcome.
 
 ## License
 
