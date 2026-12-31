@@ -78,7 +78,7 @@ class ConverterTests(unittest.TestCase):
             self.assertFalse(destination.exists())
             converted = apply_conversion_plan(plan)
 
-            self.assertEqual(converted, [destination / "photo.jpg"])
+            self.assertEqual(converted, [destination.resolve() / "photo.jpg"])
             self.assertTrue(original.exists())
             with Image.open(converted[0]) as image:
                 self.assertEqual(image.format, "JPEG")
