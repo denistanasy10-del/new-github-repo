@@ -1,4 +1,5 @@
 import io
+import json
 import threading
 import unittest
 import zipfile
@@ -16,6 +17,16 @@ def make_upload() -> bytes:
     image.save(output, format="PNG")
     image.close()
     return output.getvalue()
+
+
+def identity_cube() -> str:
+    entries = [
+        f"{red} {green} {blue}"
+        for blue in (0, 1)
+        for green in (0, 1)
+        for red in (0, 1)
+    ]
+    return "LUT_3D_SIZE 2\n" + "\n".join(entries)
 
 
 def multipart(
@@ -130,6 +141,72 @@ class WebAppTests(unittest.TestCase):
             server.shutdown()
             worker.join(timeout=2)
             server.server_close()
+
+    def test_preset_preview_returns_the_processed_image(self) -> None:
+        server = create_server()
+        worker = threading.Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_address[1]}"
+            content_type, body = multipart(
+                [("preset", identity_cube())],
+                [("Vacation/portrait.png", make_upload())],
+            )
+            request = Request(
+                f"{url}/api/preset-preview",
+                data=body,
+                headers={"Content-Type": content_type, "Origin": url},
+            )
+            with urlopen(request, timeout=3) as response:
+                self.assertEqual(response.headers["Content-Type"], "image/png")
+                with Image.open(io.BytesIO(response.read())) as preview:
+                    self.assertEqual(preview.getpixel((0, 0)), (0, 0, 255))
+        finally:
+            server.shutdown()
+            worker.join(timeout=2)
+            server.server_close()
+            self.assertFalse(worker.is_alive())
+
+    def test_preset_export_returns_finished_photos_in_a_zip(self) -> None:
+        server = create_server()
+        worker = threading.Thread(target=server.serve_forever)
+        worker.start()
+        try:
+            url = f"http://127.0.0.1:{server.server_address[1]}"
+            content_type, body = multipart(
+                [
+                    ("preset", identity_cube()),
+                    ("format", "PNG"),
+                    ("quality", "88"),
+                ],
+                [
+                    ("Vacation/portrait.png", make_upload()),
+                    ("Vacation/broken.jpg", b"not an image"),
+                ],
+            )
+            request = Request(
+                f"{url}/api/preset-export",
+                data=body,
+                headers={"Content-Type": content_type, "Origin": url},
+            )
+            with urlopen(request, timeout=3) as response:
+                self.assertEqual(
+                    response.headers["Content-Disposition"],
+                    'attachment; filename="frameflow-preset-photos.zip"',
+                )
+                with zipfile.ZipFile(io.BytesIO(response.read())) as archive:
+                    self.assertIn("portrait.png", archive.namelist())
+                    self.assertIn("conversion-report.json", archive.namelist())
+                    report = json.loads(archive.read("conversion-report.json"))
+                    self.assertEqual(len(report["converted"]), 1)
+                    self.assertEqual(report["failed"][0]["source"], "Vacation/broken.jpg")
+                    with Image.open(archive.open("portrait.png")) as finished:
+                        self.assertEqual(finished.getpixel((0, 0)), (0, 0, 255))
+        finally:
+            server.shutdown()
+            worker.join(timeout=2)
+            server.server_close()
+            self.assertFalse(worker.is_alive())
 
     def test_rejects_invalid_port(self) -> None:
         for port in (-1, 65536):

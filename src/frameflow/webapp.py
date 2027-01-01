@@ -19,13 +19,16 @@ from frameflow.converter import (
     MAX_INPUT_BYTES,
     MAX_OUTPUT_BYTES,
     ConversionError,
+    CubePreset,
     available_input_extensions,
     available_output_formats,
     convert_image,
+    parse_cube_preset,
 )
 
 _HOST = "127.0.0.1"
 _MAX_REQUEST_BYTES = MAX_INPUT_BYTES
+_MAX_PRESET_REQUEST_BYTES = MAX_INPUT_BYTES + 16 * 1024 * 1024 + 1024 * 1024
 _MAX_BATCH_FILES = 100
 _MAX_FORMATS = 8
 _MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
@@ -78,7 +81,12 @@ def create_server(port: int = 0) -> _FrameFlowServer:
             if host not in {"127.0.0.1", "localhost"}:
                 self._json_response(403, {"error": "Forbidden."})
                 return
-            if urlsplit(self.path).path != "/api/convert":
+            route = urlsplit(self.path).path
+            if route not in {
+                "/api/convert",
+                "/api/preset-preview",
+                "/api/preset-export",
+            }:
                 self._json_response(404, {"error": "Not found."})
                 return
             origin = self.headers.get("Origin")
@@ -104,8 +112,13 @@ def create_server(port: int = 0) -> _FrameFlowServer:
             except ValueError:
                 self._json_response(411, {"error": "Content-Length is required."})
                 return
-            if content_length <= 0 or content_length > _MAX_REQUEST_BYTES:
-                self._json_response(413, {"error": "Batch upload must be between 1 byte and 64 MB."})
+            max_request_bytes = (
+                _MAX_REQUEST_BYTES
+                if route == "/api/convert"
+                else _MAX_PRESET_REQUEST_BYTES
+            )
+            if content_length <= 0 or content_length > max_request_bytes:
+                self._json_response(413, {"error": "The upload exceeds the allowed request size."})
                 return
 
             body = self.rfile.read(content_length)
@@ -114,16 +127,41 @@ def create_server(port: int = 0) -> _FrameFlowServer:
                 return
             try:
                 uploads, fields = _parse_multipart(body, content_type)
-                requested_formats = fields.get("format", [])
                 quality_values = fields.get("quality", ["88"])
                 quality_text = quality_values[0] if quality_values else ""
                 quality = int(quality_text) if _QUALITY.fullmatch(quality_text) else 0
-                self._convert_uploads(uploads, requested_formats, quality)
+                if route == "/api/convert":
+                    self._convert_uploads(
+                        uploads, fields.get("format", []), quality
+                    )
+                else:
+                    preset_values = fields.get("preset", [])
+                    if len(preset_values) != 1:
+                        raise ConversionError("Choose one valid .cube preset.")
+                    preset = parse_cube_preset(preset_values[0])
+                    if route == "/api/preset-preview":
+                        self._preview_preset(uploads, preset)
+                    else:
+                        requested_formats = fields.get("format", [])
+                        if len(requested_formats) != 1:
+                            raise ConversionError("Choose one export format.")
+                        self._convert_uploads(
+                            uploads,
+                            requested_formats,
+                            quality,
+                            preset=preset,
+                            archive_name="frameflow-preset-photos.zip",
+                        )
             except (ConversionError, ValueError, TypeError) as error:
                 self._json_response(400, {"error": str(error)})
 
         def _convert_uploads(
-            self, uploads: list[tuple[str, bytes]], requested_formats: list[str], quality: int
+            self,
+            uploads: list[tuple[str, bytes]],
+            requested_formats: list[str],
+            quality: int,
+            preset: CubePreset | None = None,
+            archive_name: str = "frameflow-converted.zip",
         ) -> None:
             available = {
                 item["name"]: item for item in available_output_formats()
@@ -166,7 +204,9 @@ def create_server(port: int = 0) -> _FrameFlowServer:
                                 parts = parts[1:]
                             image_path = PurePosixPath(*parts)
                             for format_name in formats_to_use:
-                                output = convert_image(content, format_name, quality)
+                                output = convert_image(
+                                    content, format_name, quality, preset=preset
+                                )
                                 if total_output_bytes + len(output) > _MAX_ARCHIVE_BYTES:
                                     raise ConversionError(
                                         "Converted batch exceeds the 512 MB archive limit."
@@ -204,7 +244,7 @@ def create_server(port: int = 0) -> _FrameFlowServer:
                 self.send_response(200)
                 self.send_header("Content-Type", "application/zip")
                 self.send_header(
-                    "Content-Disposition", 'attachment; filename="frameflow-converted.zip"'
+                    "Content-Disposition", f'attachment; filename="{archive_name}"'
                 )
                 self.send_header("Content-Length", str(archive_size))
                 self.send_header("Cache-Control", "no-store")
@@ -212,6 +252,22 @@ def create_server(port: int = 0) -> _FrameFlowServer:
                 self.end_headers()
                 while chunk := archive_file.read(64 * 1024):
                     self.wfile.write(chunk)
+
+        def _preview_preset(
+            self, uploads: list[tuple[str, bytes]], preset: CubePreset
+        ) -> None:
+            if len(uploads) != 1:
+                raise ConversionError("Choose one image for the preset preview.")
+            filename, content = uploads[0]
+            if not filename or len(content) > MAX_INPUT_BYTES:
+                raise ConversionError("Choose one image smaller than 64 MB.")
+            preview = convert_image(
+                content,
+                "PNG",
+                preset=preset,
+                preview_size=(1600, 1200),
+            )
+            self._respond(200, preview, "image/png")
 
         def _json_response(self, status: int, payload: dict[str, object]) -> None:
             self._respond(
@@ -265,9 +321,13 @@ def _parse_multipart(
         if field_name == "photo":
             if filename:
                 uploads.append((filename, payload))
-        elif field_name in {"format", "quality"}:
+        elif field_name in {"format", "quality", "preset"}:
             charset = part.get_content_charset() or "utf-8"
-            fields.setdefault(field_name, []).append(payload.decode(charset, errors="replace"))
+            try:
+                value = payload.decode(charset)
+            except (LookupError, UnicodeDecodeError) as error:
+                raise ConversionError("The uploaded form contains invalid text encoding.") from error
+            fields.setdefault(field_name, []).append(value)
     return uploads, fields
 
 
