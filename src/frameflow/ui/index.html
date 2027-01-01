@@ -308,6 +308,111 @@
         font-size: 11px;
       }
 
+      .preset-dropzone {
+        display: grid;
+        min-height: 142px;
+        place-items: center;
+        padding: 22px;
+        border: 1px dashed #bdb8d6;
+        border-radius: 14px;
+        background: #fbfaff;
+        color: var(--muted);
+        cursor: pointer;
+        text-align: center;
+        transition: border-color 150ms ease, background 150ms ease;
+      }
+
+      .preset-dropzone:hover,
+      .preset-dropzone.dragging {
+        border-color: var(--purple);
+        background: var(--purple-pale);
+      }
+
+      .preset-dropzone:focus-within {
+        outline: 3px solid #aa9fff;
+        outline-offset: 3px;
+      }
+
+      .preset-dropzone strong,
+      .preset-dropzone span {
+        display: block;
+      }
+
+      .preset-dropzone strong {
+        margin-bottom: 7px;
+        color: var(--ink);
+        font-size: 13px;
+      }
+
+      .preset-controls {
+        display: flex;
+        align-items: end;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 18px 0;
+      }
+
+      .preset-field {
+        display: grid;
+        min-width: min(100%, 220px);
+        gap: 6px;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .preset-field select {
+        min-height: 38px;
+        padding: 0 10px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
+        font: inherit;
+      }
+
+      .preset-preview {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin: 16px 0;
+      }
+
+      .preset-preview figure {
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: #f1f0f3;
+      }
+
+      .preset-preview figcaption {
+        padding: 9px 11px;
+        background: #fff;
+        color: var(--muted);
+        font-size: 10px;
+      }
+
+      .preset-preview img {
+        display: block;
+        width: 100%;
+        max-height: 340px;
+        aspect-ratio: 4 / 3;
+        object-fit: contain;
+      }
+
+      .preset-status {
+        min-height: 18px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+
+      @media (max-width: 520px) {
+        .preset-preview {
+          grid-template-columns: 1fr;
+        }
+      }
+
       .profile {
         display: flex;
         align-items: center;
@@ -1452,6 +1557,13 @@
             </svg>
             Convert
           </button>
+          <button class="nav-button" type="button" data-view="presets">
+            <svg class="nav-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <path d="m10 2.5 6.5 3.8v7.4L10 17.5l-6.5-3.8V6.3L10 2.5Z" stroke="currentColor" stroke-width="1.4" />
+              <path d="m3.8 6.5 6.2 3.7 6.2-3.7M10 10.2v7" stroke="currentColor" stroke-width="1.3" />
+            </svg>
+            Presets
+          </button>
         </nav>
 
         <div class="sidebar-bottom">
@@ -1463,7 +1575,7 @@
               </svg>
               Your library stays yours
             </div>
-            <p>Photos are scanned on your device. Nothing is uploaded or changed.</p>
+            <p>Photos are processed locally. Nothing is sent to a cloud service or changed in place.</p>
           </div>
           <div class="profile">
             <div class="profile-avatar" aria-hidden="true">A</div>
@@ -1714,6 +1826,54 @@
               Choose a folder and output formats to download a ZIP of converted copies.
             </div>
           </section>
+
+          <section class="panel view-panel" id="presets-view" data-panel="presets" hidden>
+            <div class="panel-heading">
+              <h2>Apply a look</h2>
+              <span class="sample-badge">LOCAL PREVIEW</span>
+            </div>
+            <p>Drop in a 3D .cube color preset. Preview it on any photo, then export finished copies of your whole folder.</p>
+            <label class="preset-dropzone" id="preset-dropzone" for="preset-file">
+              <input class="sr-only" id="preset-file" type="file" accept=".cube,text/plain" />
+              <span>
+                <strong id="preset-file-label">Drop a .cube preset here or choose a file</strong>
+                <span>3D LUT presets up to 16 MB · your preset and photos stay on this device</span>
+              </span>
+            </label>
+            <p class="preset-status" id="preset-status" role="status" aria-live="polite">
+              Choose a photo folder and a preset to see a live preview.
+            </p>
+            <div class="preset-controls">
+              <label class="preset-field" for="preset-photo-select">
+                Preview photo
+                <select id="preset-photo-select" disabled>
+                  <option value="">Choose a photo folder first</option>
+                </select>
+              </label>
+              <label class="preset-field" for="preset-format">
+                Export format
+                <select id="preset-format" disabled></select>
+              </label>
+              <label class="quality-control" for="preset-quality">
+                Quality
+                <input type="range" id="preset-quality" min="1" max="100" value="92" />
+                <output id="preset-quality-value" for="preset-quality">92</output>
+              </label>
+              <button class="primary-button" id="preset-export-button" type="button" disabled>
+                Export finished photos
+              </button>
+            </div>
+            <div class="preset-preview" id="preset-preview" hidden>
+              <figure>
+                <figcaption>Original</figcaption>
+                <img id="preset-original" alt="Original selected photo" />
+              </figure>
+              <figure>
+                <figcaption id="preset-applied-title">With preset</figcaption>
+                <img id="preset-applied" alt="Selected photo with the imported color preset applied" />
+              </figure>
+            </div>
+          </section>
         </div>
       </main>
     </div>
@@ -1735,6 +1895,13 @@
         let libraryFiles = [];
         let scanGeneration = 0;
         let outputFormats = [];
+        let presetFile = null;
+        let presetContents = "";
+        let presetPreviewUrl = null;
+        let originalPresetPreviewUrl = null;
+        let presetPreviewGeneration = 0;
+        let presetFileGeneration = 0;
+        let presetExporting = false;
 
         const formatBytes = (bytes) => {
           if (bytes < 1000) return `${bytes} B`;
@@ -1931,6 +2098,7 @@
             duplicates: ["Duplicates", "ONLY THE EXACT MATCHES", "Keep the one that matters.", "Compare exact copies without changing a single original."],
             organize: ["Organize", "A PLAN BEFORE ACTION", "A plan before a move.", "Preview a simple date-based folder layout before copying."],
             convert: ["Convert", "THE FORMATS YOU NEED", "More formats.<br />One easy batch.", "Convert locally with the codecs available on this device."],
+            presets: ["Presets", "YOUR OWN COLOR LOOK", "Make the image yours.", "Preview your 3D color preset, then export finished copies."],
           }[view];
           document.querySelector("#breadcrumb-current").textContent = labels[0];
           document.querySelector("#hero-eyebrow").textContent = labels[1];
@@ -1939,6 +2107,7 @@
           document.querySelector(".hero").hidden = false;
           document.querySelector(".clarity-strip").hidden = view !== "overview";
           if (view === "convert") updateConvertButton();
+          if (view === "presets") updatePresetButton();
         };
 
         document.querySelectorAll(".nav-button").forEach((button) => {
@@ -1988,6 +2157,7 @@
           document.querySelector("#conversion-results").innerHTML =
             "<strong>Ready to convert</strong>Choose available output formats to download converted copies. Originals remain untouched.";
           document.querySelector("#conversion-status").textContent = "";
+          updatePresetPhotoOptions();
           renderMosaic(libraryFiles);
           renderLibrary();
           updateStats();
@@ -2147,6 +2317,203 @@
           button.disabled = libraryFiles.length === 0 || selectedFormats === 0 || outputFormats.length === 0;
         };
 
+        const clearPresetPreview = () => {
+          presetPreviewGeneration += 1;
+          if (presetPreviewUrl) URL.revokeObjectURL(presetPreviewUrl);
+          if (originalPresetPreviewUrl) URL.revokeObjectURL(originalPresetPreviewUrl);
+          presetPreviewUrl = null;
+          originalPresetPreviewUrl = null;
+          document.querySelector("#preset-preview").hidden = true;
+        };
+
+        const updatePresetButton = () => {
+          const button = document.querySelector("#preset-export-button");
+          button.disabled =
+            presetExporting || !presetFile || libraryFiles.length === 0 ||
+            !document.querySelector("#preset-format").value;
+        };
+
+        const updatePresetPhotoOptions = () => {
+          const select = document.querySelector("#preset-photo-select");
+          const previous = select.value;
+          select.replaceChildren();
+          if (libraryFiles.length === 0) {
+            const option = document.createElement("option");
+            option.value = "";
+            option.textContent = "Choose a photo folder first";
+            select.append(option);
+            select.disabled = true;
+          } else {
+            libraryFiles.forEach((file, index) => {
+              const option = document.createElement("option");
+              option.value = index.toString();
+              option.textContent = file.webkitRelativePath || file.name;
+              select.append(option);
+            });
+            select.disabled = false;
+            select.value = previous && Number(previous) < libraryFiles.length ? previous : "0";
+          }
+          updatePresetButton();
+          if (presetFile && libraryFiles.length > 0) void showPresetPreview();
+          else clearPresetPreview();
+        };
+
+        const showPresetPreview = async () => {
+          const photoIndex = Number(document.querySelector("#preset-photo-select").value);
+          const photo = libraryFiles[photoIndex];
+          const status = document.querySelector("#preset-status");
+          const generation = ++presetPreviewGeneration;
+          if (presetPreviewUrl) URL.revokeObjectURL(presetPreviewUrl);
+          if (originalPresetPreviewUrl) URL.revokeObjectURL(originalPresetPreviewUrl);
+          presetPreviewUrl = null;
+          originalPresetPreviewUrl = null;
+          document.querySelector("#preset-preview").hidden = true;
+          if (!presetFile || !photo) {
+            status.textContent = presetFile
+              ? "Choose a photo folder to preview this preset."
+              : "Choose a .cube preset and a photo folder to see a live preview.";
+            return;
+          }
+
+          status.textContent = `Applying ${presetFile.name} to ${photo.name} for preview…`;
+          try {
+            const form = new FormData();
+            form.append("photo", photo, photo.webkitRelativePath || photo.name);
+            form.append("preset", presetContents);
+            const response = await fetch("/api/preset-preview", { method: "POST", body: form });
+            if (!response.ok) {
+              const problem = await response.json().catch(() => ({}));
+              throw new Error(problem.error || `Preview failed (${response.status}).`);
+            }
+            const preview = await response.blob();
+            if (generation !== presetPreviewGeneration) return;
+            originalPresetPreviewUrl = URL.createObjectURL(photo);
+            presetPreviewUrl = URL.createObjectURL(preview);
+            document.querySelector("#preset-original").src = originalPresetPreviewUrl;
+            document.querySelector("#preset-applied").src = presetPreviewUrl;
+            document.querySelector("#preset-applied-title").textContent =
+              `${presetFile.name} · preview`;
+            document.querySelector("#preset-preview").hidden = false;
+            status.textContent = `Preview ready · ${photo.name}`;
+          } catch (error) {
+            if (generation === presetPreviewGeneration) {
+              status.textContent = error.message || "Could not preview this preset.";
+            }
+          }
+        };
+
+        const loadPresetFile = async (file) => {
+          if (!file) return;
+          const generation = ++presetFileGeneration;
+          clearPresetPreview();
+          presetFile = null;
+          presetContents = "";
+          document.querySelector("#preset-file-label").textContent = file.name;
+          if (!file.name.toLowerCase().endsWith(".cube")) {
+            document.querySelector("#preset-status").textContent =
+              "Choose a .cube 3D color preset. Other preset formats are not supported yet.";
+            updatePresetButton();
+            return;
+          }
+          if (file.size === 0 || file.size > 16 * 1024 * 1024) {
+            document.querySelector("#preset-status").textContent =
+              "The .cube preset must be between 1 byte and 16 MB.";
+            updatePresetButton();
+            return;
+          }
+          try {
+            const contents = await file.text();
+            if (generation !== presetFileGeneration) return;
+            presetFile = file;
+            presetContents = contents;
+            await showPresetPreview();
+          } catch (error) {
+            if (generation === presetFileGeneration) {
+              presetFile = null;
+              document.querySelector("#preset-status").textContent =
+                error.message || "Could not read this .cube preset.";
+            }
+          }
+          updatePresetButton();
+        };
+
+        document.querySelector("#preset-file").addEventListener("change", (event) => {
+          void loadPresetFile(event.currentTarget.files?.[0]);
+        });
+        document.querySelector("#preset-photo-select").addEventListener("change", () => {
+          void showPresetPreview();
+        });
+        document.querySelector("#preset-quality").addEventListener("input", (event) => {
+          document.querySelector("#preset-quality-value").value = event.currentTarget.value;
+        });
+        document.querySelector("#preset-dropzone").addEventListener("dragover", (event) => {
+          event.preventDefault();
+          event.currentTarget.classList.add("dragging");
+        });
+        document.querySelector("#preset-dropzone").addEventListener("dragleave", (event) => {
+          event.currentTarget.classList.remove("dragging");
+        });
+        document.querySelector("#preset-dropzone").addEventListener("drop", (event) => {
+          event.preventDefault();
+          event.currentTarget.classList.remove("dragging");
+          void loadPresetFile(event.dataTransfer.files?.[0]);
+        });
+
+        document.querySelector("#preset-export-button").addEventListener("click", async (event) => {
+          const button = event.currentTarget;
+          const status = document.querySelector("#preset-status");
+          const photos = [...libraryFiles];
+          const selectedPreset = presetFile;
+          const selectedPresetContents = presetContents;
+          const selectedFormat = document.querySelector("#preset-format").value;
+          const quality = document.querySelector("#preset-quality").value;
+          const totalBytes = photos.reduce((total, file) => total + file.size, 0);
+          if (!selectedPreset || photos.length === 0) {
+            status.textContent = "Choose a .cube preset and a photo folder before exporting.";
+            return;
+          }
+          if (photos.length > 100 || totalBytes > 64 * 1024 * 1024) {
+            status.textContent =
+              "Preset export supports up to 100 images and 64 MB per batch. Choose a smaller folder.";
+            return;
+          }
+          const form = new FormData();
+          for (const photo of photos) {
+            form.append("photo", photo, photo.webkitRelativePath || photo.name);
+          }
+          form.append("preset", selectedPresetContents);
+          form.append("format", selectedFormat);
+          form.append("quality", quality);
+          presetExporting = true;
+          updatePresetButton();
+          button.textContent = "Preparing finished photos…";
+          status.textContent = `Applying ${selectedPreset.name} to ${photos.length} photos locally…`;
+          try {
+            const response = await fetch("/api/preset-export", { method: "POST", body: form });
+            if (!response.ok) {
+              const problem = await response.json().catch(() => ({}));
+              throw new Error(problem.error || `Export failed (${response.status}).`);
+            }
+            const archive = await response.blob();
+            const url = URL.createObjectURL(archive);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = "frameflow-preset-photos.zip";
+            document.body.append(link);
+            link.click();
+            link.remove();
+            window.setTimeout(() => URL.revokeObjectURL(url), 30_000);
+            status.textContent =
+              `Finished photos exported with ${selectedPreset.name}. Your originals were not changed.`;
+          } catch (error) {
+            status.textContent = error.message || "Could not export the processed photos.";
+          } finally {
+            presetExporting = false;
+            button.textContent = "Export finished photos";
+            updatePresetButton();
+          }
+        });
+
         const loadOutputFormats = async () => {
           const status = document.querySelector("#conversion-status");
           const container = document.querySelector("#format-options");
@@ -2156,6 +2523,16 @@
             const capabilities = await response.json();
             outputFormats = capabilities.output_formats;
             supported = new Set(capabilities.input_extensions);
+            const presetFormat = document.querySelector("#preset-format");
+            presetFormat.replaceChildren();
+            for (const format of outputFormats) {
+              const option = document.createElement("option");
+              option.value = format.name;
+              option.textContent = `${format.name} (.${format.extension})`;
+              presetFormat.append(option);
+            }
+            presetFormat.disabled = outputFormats.length === 0;
+            updatePresetButton();
             container.replaceChildren();
             for (const format of outputFormats) {
               const label = document.createElement("label");
@@ -2245,7 +2622,7 @@
         });
 
         document.querySelector("#help-button").addEventListener("click", () => {
-          showNotice("FrameFlow scans locally. It never uploads, moves, or deletes your originals.");
+          showNotice("FrameFlow processes photos locally. It never sends them to a cloud service, moves, or deletes your originals.");
         });
         document.querySelector("#folder-input").addEventListener("cancel", () => {
           showNotice("No folder selected. Your library has not been changed.");
@@ -2253,7 +2630,10 @@
         document.querySelector("#folder-input").addEventListener("change", () => {
           if (input.files?.length === 0) showNotice("No supported images were selected.");
         });
-        window.addEventListener("pagehide", releasePreviewUrls);
+        window.addEventListener("pagehide", () => {
+          releasePreviewUrls();
+          clearPresetPreview();
+        });
         loadOutputFormats();
       })();
     </script>

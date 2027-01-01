@@ -19,16 +19,16 @@ Your private photo library, batch image converter, and safe organizer — all on
 
 </div>
 
-FrameFlow brings photo browsing, format conversion, duplicate detection, and safe organization into one fast, private workspace. Choose the formats your installation can actually encode, convert a folder in one batch, and download every result together. Your photos stay on your device.
+FrameFlow brings photo browsing, batch conversion, custom color presets, duplicate detection, and safe organization into one private workspace. Preview a 3D LUT on your photos, export finished copies, and keep your originals untouched.
 
 > **Local-first · no cloud account**
-> The browser library scans a folder you explicitly select and keeps it in memory only. Conversion runs on a loopback-only local server; originals are never overwritten, uploaded, moved, or deleted.
+> The browser library scans a folder you explicitly select and keeps it in memory only. Conversion and preset processing run on a loopback-only local server; nothing is sent to an external service, and originals are never overwritten, moved, or deleted.
 
 ## At a glance
 
-| Browse | Convert | Protect |
-|:--|:--|:--|
-| Preview and search supported photos in your selected folder. | Batch-convert into every encoder available in your Pillow installation. | Detect exact duplicates and preview safe organization. |
+| Browse | Convert | Presets | Protect |
+|:--|:--|:--|:--|
+| Preview and search supported photos in your selected folder. | Batch-convert into every encoder available in your Pillow installation. | Preview and apply your own 3D `.cube` color look. | Detect exact duplicates and preview safe organization. |
 
 No cloud account. Local processing. Originals stay untouched by default.
 
@@ -91,6 +91,12 @@ frameflow convert ~/Pictures ~/Pictures-converted --format WEBP --format AVIF --
 ```
 
 `frameflow convert --help` lists the encoders available in your current installation. Quality is configurable for lossy JPEG, WebP, and AVIF output. Conversion keeps source files unchanged and never overwrites existing destinations.
+
+### Preview and apply your own preset
+
+Open **Presets**, choose a photo folder, and drop in a 3D `.cube` LUT file. FrameFlow previews the selected photo with the look applied; choose another photo to compare, then select an output format and export finished copies of the selected photos as a ZIP. The export includes a report for any files that could not be decoded. Presets and images are processed by the local app; originals are not changed.
+
+Only standard 3D `.cube` LUTs are supported. 1D LUTs and editor-specific preset formats (such as XMP) are not supported yet. Presets are limited to 16 MB; an export can contain up to 100 photos and 64 MB of source images.
 
 #### Codec support, honestly
 
